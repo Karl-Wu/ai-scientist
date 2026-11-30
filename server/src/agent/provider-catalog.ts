@@ -39,6 +39,8 @@ export interface ProviderEnvField {
   secret: boolean;
   /** Pi's `checkAuth` fails without it (informational; the server never enforces it). */
   required: boolean;
+  /** API credential identity for a shared fallback key, also used to select env auth on save. */
+  fallbackCredentialId?: string;
   placeholder?: string;
   hint?: string;
 }
@@ -61,6 +63,8 @@ export interface DirectProviderDefinition {
    * `extraEnv` (and files such as ~/.aws/credentials that Kady never touches).
    */
   keyEnvVar: string | null;
+  /** Override when the original credential id belongs to a shared key. */
+  keyCredentialId?: string;
   keyLabel: string;
   keyPlaceholder?: string;
   /** Supporting configuration (endpoint, account, region, project…). */
@@ -129,13 +133,16 @@ function qwenTokenPlan(
   region: "international" | "china",
 ): DirectProviderDefinition {
   const china = region === "china";
+  const sharedId = china ? "qwen-token-plan-cn" : "qwen-token-plan";
   return {
     ...simple(id, name, keyEnvVar, {
       keysUrl: china ? "https://bailian.console.aliyun.com/" : "https://modelstudio.console.alibabacloud.com/",
       hint: "Use a key specific to this plan or the shared key for its region. If both are configured, Pi uses the plan-specific key.",
       billingMode: "subscription",
     }),
+    keyCredentialId: id === sharedId ? (china ? "qwen-token-plan-team-cn" : "qwen-token-plan-team") : id,
     extraEnv: [{
+      fallbackCredentialId: sharedId,
       envVar: china ? "QWEN_TOKEN_PLAN_CN_API_KEY" : "QWEN_TOKEN_PLAN_API_KEY",
       label: china ? "Shared Qwen Token Plan CN API key" : "Shared Qwen Token Plan API key",
       secret: true,

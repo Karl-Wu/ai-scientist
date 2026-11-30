@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import { ProviderAuthManager } from "../src/agent/provider-auth.ts";
 import { setupModelRuntime } from "../src/agent/models.ts";
-import { registerCredentialRoutes, setCredentialEnvPathForTests } from "../src/api/credentials.ts";
+import { credentialFieldFor, registerCredentialRoutes, setCredentialEnvPathForTests } from "../src/api/credentials.ts";
 import { applyEnvFile } from "../../env-file.mjs";
 
 let dir: string;
@@ -249,5 +249,49 @@ describe("authentication with the installed Pi runtime", () => {
     await setupModelRuntime(restarted);
     expect(await restarted.checkAuth("openrouter")).toBeUndefined();
     expect(fs.readFileSync(envPath, "utf-8")).toContain("# keep this comment");
+  });
+});
+
+describe.each([
+  { team: "qwen-token-plan", individual: "qwen-token-plan-individual", field: "qwenTokenPlanApiKey",
+    shared: "QWEN_TOKEN_PLAN_API_KEY", teamKey: "QWEN_TOKEN_PLAN_TEAM_API_KEY", individualKey: "QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY" },
+  { team: "qwen-token-plan-cn", individual: "qwen-token-plan-individual-cn", field: "qwenTokenPlanCnApiKey",
+    shared: "QWEN_TOKEN_PLAN_CN_API_KEY", teamKey: "QWEN_TOKEN_PLAN_TEAM_CN_API_KEY", individualKey: "QWEN_TOKEN_PLAN_INDIVIDUAL_CN_API_KEY" },
+])("Qwen credential compatibility for $team", ({ team, individual, field, shared, teamKey, individualKey }) => {
+  it("rotates and clears the regional key through the legacy API field", async () => {
+    vi.stubEnv(shared, "old-regional-key");
+    vi.stubEnv(teamKey, "dedicated-team-key");
+    vi.stubEnv(individualKey, undefined);
+    const envFile = path.join(dir, ".env");
+    fs.writeFileSync(envFile, shared + "=old-regional-key\n");
+    const pi = await runtime();
+    const app = await credentialApp(pi);
+    const rotate = await app.inject({ method: "PUT", url: "/credentials", payload: { [field]: "new-regional-key" } });
+    expect(rotate.statusCode).toBe(200);
+    expect((await pi.getAuth(individual)).auth?.apiKey).toBe("new-regional-key");
+    expect((await pi.getAuth(team)).auth?.apiKey).toBe("dedicated-team-key");
+    const clear = await app.inject({ method: "PUT", url: "/credentials", payload: { [field]: null } });
+    expect(clear.statusCode).toBe(200);
+    expect(clear.json()[team].set).toBe(false);
+    expect(process.env[shared]).toBeUndefined();
+    expect(process.env[teamKey]).toBe("dedicated-team-key");
+    expect(fs.readFileSync(envFile, "utf8")).toContain(shared + "=\n");
+  });
+
+  it("selects the shared key over stored credentials for both regional plans", async () => {
+    for (const name of [shared, teamKey, individualKey]) vi.stubEnv(name, undefined);
+    const authPath = path.join(dir, "auth.json");
+    const stored = { type: "api_key", key: "stored-plan-key" };
+    fs.writeFileSync(authPath, JSON.stringify({ [team]: stored, [individual]: stored, groq: stored }));
+    const pi = await runtime();
+    const app = await credentialApp(pi);
+    for (const id of [team, individual]) expect((await pi.getAuth(id)).auth?.apiKey).toBe(stored.key);
+    const sharedField = credentialFieldFor(shared)!.bodyField;
+    const response = await app.inject({ method: "PUT", url: "/credentials", payload: { [sharedField]: "new-regional-key" } });
+    expect(response.statusCode).toBe(200);
+    for (const current of [pi, await runtime()]) {
+      for (const id of [team, individual]) expect((await current.getAuth(id)).auth?.apiKey).toBe("new-regional-key");
+      expect((await current.getAuth("groq")).auth?.apiKey).toBe(stored.key);
+    }
   });
 });
