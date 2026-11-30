@@ -3,8 +3,9 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev --ignore-scripts
 COPY src/ ./src/
+COPY migrations/ ./migrations/
 USER node
 ENV NODE_ENV=production
-ENV GATEWAY_HOST=0.0.0.0
+ENV GATEWAY_CONFIG_FILE=/app/config/gateway.config.json
 EXPOSE 8080
 CMD ["node", "src/index.ts"]

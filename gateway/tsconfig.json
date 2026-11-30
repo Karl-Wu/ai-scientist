@@ -3,5 +3,5 @@
     "target": "ES2022", "module": "NodeNext", "strict": true,
     "allowImportingTsExtensions": true, "noEmit": true, "skipLibCheck": true
   },
-  "include": ["src", "test"]
+  "include": ["src", "test", "migrations"]
 }

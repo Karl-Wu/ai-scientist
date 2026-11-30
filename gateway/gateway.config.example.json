@@ -1,0 +1,15 @@
+{
+  "databaseUrl": "postgresql://user:password@host:5432/database",
+  "databaseSchema": "kady_gateway",
+  "host": "0.0.0.0",
+  "port": 8080,
+  "publicOrigin": "https://agent.example.com",
+  "oidc": {
+    "issuer": "https://idp.example.com",
+    "clientId": "replace-with-client-id",
+    "clientSecret": "optional-for-confidential-clients",
+    "scopes": "openid profile",
+    "productCode": "DeepexiScience",
+    "environment": "test"
+  }
+}

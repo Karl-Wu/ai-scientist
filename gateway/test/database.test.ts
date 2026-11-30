@@ -1,31 +1,36 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import test from "node:test";
 import { readConfig } from "../src/config.ts";
-import { openDatabase } from "../src/database.ts";
 
-test("a configured PostgreSQL URL wins, and production requires one", () => {
-  assert.equal(readConfig({ GATEWAY_DATABASE_URL: "postgres://db/gateway" }).database.kind, "postgres");
-  assert.throws(() => readConfig({ NODE_ENV: "production" }), /GATEWAY_DATABASE_URL/);
+test("PostgreSQL and listener settings come from the configuration file", () => {
+  const config = readConfig({}, () => JSON.stringify({ databaseUrl: "postgres://db/gateway" }));
+  assert.equal(config.database.kind, "postgres");
+  assert.equal(config.port, 8080);
+  assert.equal(config.host, "0.0.0.0");
+  assert.equal(config.database.schema, "kady_gateway");
+  assert.throws(() => readConfig({}, () => "{}"), /databaseUrl/);
+  assert.throws(() => readConfig({}, () => JSON.stringify({ databaseUrl: "postgres://db/gateway", databaseSchema: "public; DROP SCHEMA public CASCADE" })), /databaseSchema/);
 });
 
-test("development defaults to PGlite and data survives reopening", async (t) => {
-  const directory = await mkdtemp(join(tmpdir(), "gateway-pglite-"));
-  t.after(() => rm(directory, { recursive: true, force: true }));
-  const { database } = readConfig({ GATEWAY_PGLITE_DIR: directory });
-  const first = await openDatabase(database);
-  try {
-    await first.query("CREATE TABLE marker (name text)");
-    await first.query("INSERT INTO marker VALUES ($1)", ["persisted"]);
-  } finally {
-    await first.close();
-  }
-  const second = await openDatabase(database);
-  try {
-    assert.deepEqual((await second.query("SELECT name FROM marker")).rows, [{ name: "persisted" }]);
-  } finally {
-    await second.close();
-  }
+test("an alternate configuration file path is supported", () => {
+  let requestedPath = "";
+  readConfig({ GATEWAY_CONFIG_FILE: "test-config.json" }, (path) => {
+    requestedPath = path;
+    return JSON.stringify({ databaseUrl: "postgres://db/gateway", host: "0.0.0.0", port: 8081 });
+  });
+  assert.match(requestedPath, /test-config\.json$/);
+});
+
+test("Workbench product code derives its fixed logout bridge", () => {
+  const config = readConfig({}, () => JSON.stringify({
+    databaseUrl: "postgres://db/gateway", publicOrigin: "http://localhost:3000",
+    oidc: { issuer: "http://localhost:9999", clientId: "DeepexiScience", scopes: "openid profile", productCode: "DeepexiScience", environment: "test", allowInsecure: true },
+  }));
+  assert.deepEqual(config.workbench, {
+    productCode: "DeepexiScience", logoutBridgeUrl: "http://localhost:9999/logout-bridge", environment: "test",
+  });
+  assert.throws(() => readConfig({}, () => JSON.stringify({
+    databaseUrl: "postgres://db/gateway", publicOrigin: "http://localhost:3000",
+    oidc: { issuer: "http://localhost:9999", clientId: "DeepexiScience", scopes: "openid profile", environment: "test" },
+  })), /productCode/);
 });

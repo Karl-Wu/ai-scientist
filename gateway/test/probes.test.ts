@@ -5,11 +5,12 @@ import { readConfig } from "../src/config.ts";
 
 test("configuration errors identify the key without printing credentials", () => {
   for (const url of ["", "secret", "http://user:secret@host"]) {
-    assert.throws(() => readConfig({ GATEWAY_DATABASE_URL: url }), {
-      message: /^GATEWAY_DATABASE_URL (?!.*secret)/,
+    assert.throws(() => readConfig({}, () => JSON.stringify({ databaseUrl: url })), {
+      message: /^databaseUrl (?!.*secret)/,
     });
   }
-  assert.throws(() => readConfig({ GATEWAY_DATABASE_URL: "postgres://db/kady", GATEWAY_PORT: "0" }), /GATEWAY_PORT/);
+  assert.throws(() => readConfig({}, () => JSON.stringify({ databaseUrl: "postgres://db/kady", port: 0 })), /port/);
+  assert.throws(() => readConfig({}, () => "not json"), /GATEWAY_CONFIG_FILE/);
 });
 
 test("loss and recovery of database connectivity changes readiness only", async (t) => {

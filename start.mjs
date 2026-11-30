@@ -635,7 +635,7 @@ log("Starting services...");
 log("");
 startService(`Backend on port ${BACKEND_PORT} (Pi agent, TypeScript)`, "server", ["run", "start"]);
 startService(`Frontend on port ${FRONTEND_PORT} (Next.js UI)`, "web", [
-  "run", "dev", "--", "-p", String(FRONTEND_PORT), "-H", FRONTEND_HOST,
+  "run", "dev",
 ]);
 
 process.on("SIGINT", () => stopAll(0));

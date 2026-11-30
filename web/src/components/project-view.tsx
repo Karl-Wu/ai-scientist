@@ -25,6 +25,7 @@ import { toast } from "sonner";
 
 import { SettingsDialog } from "@/components/lazy-surfaces";
 import { ProjectCreateDialog } from "@/components/project-create-dialog";
+import { GatewayUserMenu } from "@/components/gateway-user-menu";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -304,6 +305,7 @@ export function ProjectView({
               {resolvedTheme === "dark" ? <SunIcon /> : <MoonIcon />}
             </Button>
           )}
+          <GatewayUserMenu />
         </div>
       </header>
 
