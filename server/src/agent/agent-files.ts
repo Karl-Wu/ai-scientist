@@ -16,30 +16,13 @@
 import fs from "node:fs";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import path from "node:path";
-import { createRequire } from "node:module";
 import type { ProjectPaths } from "../projects.ts";
 import { KADY_PI_AGENT_DIR } from "../config.ts";
-import { seedSubagentResources } from "./subagent-resources.ts";
+import { seedSubagentResources, subagentsPackageDir } from "./subagent-resources.ts";
 import { SUBAGENT_TYPES } from "./subagents.ts";
 import { piSettingsPath, readPiSettings, writePiSettings, type ToggleResult } from "./capability-state.ts";
 
-const require_ = createRequire(import.meta.url);
-
-/**
- * Root directory of the installed pi-subagents package. The package's exports
- * map no longer exposes ./package.json (0.42+), so locate the root by walking
- * up from the resolved main entry.
- */
-export function subagentsPackageDir(): string {
-  const entry = require_.resolve("pi-subagents");
-  let dir = path.dirname(entry);
-  while (!fs.existsSync(path.join(dir, "package.json"))) {
-    const parent = path.dirname(dir);
-    if (parent === dir) throw new Error("pi-subagents package.json not found");
-    dir = parent;
-  }
-  return dir;
-}
+export { subagentsPackageDir } from "./subagent-resources.ts";
 
 export const AGENT_NAME_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 

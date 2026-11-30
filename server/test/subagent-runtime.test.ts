@@ -47,10 +47,12 @@ it("binds the public RPC/preflight APIs with parent tool ceilings and required c
   expect(prompt.systemPromptOptions.sections.kady_specialist).toBeUndefined();
   expect((await host.preflight({ agent: "missing-agent-xyz" }) as any).ok).toBe(false);
   vi.spyOn(modalJobManager, "list").mockReturnValue([{ id: "compute", state: "running" }, { id: "done", state: "succeeded" }] as any);
-  // pi-subagents asks by its own session identity: the session file.
+  // Pi 0.90 snapshots work by either identity of the same session.
   const owner = session.sessionFile ?? session.sessionId;
-  expect(snapshotBackgroundWork(owner).items).toContainEqual({ provider: `kady-modal:runtime:${session.sessionId}`, sessionId: owner, id: "modal:compute" });
-  expect(snapshotBackgroundWork("foreign-session").items).toEqual([]);
+  const provider = `kady-modal:runtime:${session.sessionId}`;
+  expect(snapshotBackgroundWork([session.sessionId, owner]).items).toContainEqual({ provider, sessionId: owner, id: "modal:compute" });
+  expect(snapshotBackgroundWork([session.sessionId]).items).toContainEqual({ provider, sessionId: session.sessionId, id: "modal:compute" });
+  expect(snapshotBackgroundWork(["foreign-session"]).items).toEqual([]);
 }, 30_000);
 
 it("loads child MCP and mandatory tools with ambient extensions disabled, and meters the real factory's stream", async () => {
@@ -103,7 +105,9 @@ it("loads child MCP and mandatory tools with ambient extensions disabled, and me
     const jobFile = path.join(paths.kadyDir, "modal/jobs/child-job/job.json");
     fs.mkdirSync(path.dirname(jobFile), { recursive: true });
     fs.writeFileSync(jobFile, JSON.stringify({ id: "child-job", state: "running", owner: { subagentSessionFile: child.sessionFile } }));
-    expect(snapshotBackgroundWork(child.sessionId).items).toContainEqual({ provider: `kady-modal-child:${child.sessionId}`, sessionId: child.sessionId, id: "modal:child-job" });
+    expect(snapshotBackgroundWork([child.sessionFile, child.sessionId]).items).toContainEqual({ provider: `kady-modal-child:${child.sessionId}`, sessionId: child.sessionId, id: "modal:child-job" });
+    expect(snapshotBackgroundWork([child.sessionFile]).items).toContainEqual({ provider: `kady-modal-child:${child.sessionId}`, sessionId: child.sessionFile, id: "modal:child-job" });
+    expect(snapshotBackgroundWork(["foreign-child-session"]).items).toEqual([]);
     // Required safety hooks loaded even without the ambient package discovery.
     const guarded = await captured!.extensionRunner!.emitToolCall({ type: "tool_call", toolCallId: "guard", toolName: "write", input: { path: "user_data/raw.csv", content: "overwrite" } });
     expect(guarded).toMatchObject({ block: true });

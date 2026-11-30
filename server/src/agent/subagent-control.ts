@@ -93,12 +93,12 @@ export function makeSubagentControlExtension(projectId: string): ExtensionFactor
       ] });
       disposers.push(() => required.dispose());
       disposers.push(registerBackgroundWorkProvider({ name: `kady-modal:${projectId}:${sessionId}`,
-        // Matched and reported under the plugin's identity (the session file):
-        // under the bare session id no query ever matched, so bg_wait could not
-        // see this session's Modal jobs.
+        // Match either identity Pi supplies for this session. Report an identity
+        // from the snapshot so Pi retains the item in its scoped result.
         listActiveWork(context) {
-          const owner = pluginSessionId ?? sessionId;
-          if (context?.sessionId !== owner) return [];
+          if (!context) return [];
+          const owner = [pluginSessionId ?? sessionId, sessionId].find((id) => context.sessionIds.includes(id));
+          if (!owner) return [];
           return modalJobManager.list(projectId, { sessionId }).filter((job) => !isTerminalModalState(job.state)).map((job) => ({ id: `modal:${job.id}`, sessionId: owner }));
         },
       }));

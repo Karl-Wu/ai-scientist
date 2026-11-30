@@ -122,6 +122,28 @@ function simple(
   };
 }
 
+function qwenTokenPlan(
+  id: string,
+  name: string,
+  keyEnvVar: string,
+  region: "international" | "china",
+): DirectProviderDefinition {
+  const china = region === "china";
+  return {
+    ...simple(id, name, keyEnvVar, {
+      keysUrl: china ? "https://bailian.console.aliyun.com/" : "https://modelstudio.console.alibabacloud.com/",
+      hint: "Use a key specific to this plan or the shared key for its region. If both are configured, Pi uses the plan-specific key.",
+      billingMode: "subscription",
+    }),
+    extraEnv: [{
+      envVar: china ? "QWEN_TOKEN_PLAN_CN_API_KEY" : "QWEN_TOKEN_PLAN_API_KEY",
+      label: china ? "Shared Qwen Token Plan CN API key" : "Shared Qwen Token Plan API key",
+      secret: true,
+      required: false,
+    }],
+  };
+}
+
 export const DIRECT_PROVIDERS: readonly DirectProviderDefinition[] = [
   // ---- Frontier labs -------------------------------------------------------
   {
@@ -287,27 +309,10 @@ export const DIRECT_PROVIDERS: readonly DirectProviderDefinition[] = [
     keyLabel: "Z.AI Coding CN API key",
     hint: "Z.AI (Zhipu) GLM coding plan, China endpoint.",
   }),
-  simple("qwen-token-plan", "Qwen Token Plan", "QWEN_TOKEN_PLAN_API_KEY", {
-    keysUrl: "https://modelstudio.console.alibabacloud.com/",
-    hint: "Alibaba Model Studio token plan (Singapore). Shares QWEN_TOKEN_PLAN_API_KEY with the Individual plan.",
-    billingMode: "subscription",
-  }),
-  simple(
-    "qwen-token-plan-individual",
-    "Qwen Token Plan Individual",
-    "QWEN_TOKEN_PLAN_API_KEY",
-    {
-      keysUrl: "https://modelstudio.console.alibabacloud.com/",
-      hint: "Alibaba Model Studio individual token plan. Shares QWEN_TOKEN_PLAN_API_KEY with the standard plan.",
-      billingMode: "subscription",
-    },
-  ),
-  simple("qwen-token-plan-cn", "Qwen Token Plan CN", "QWEN_TOKEN_PLAN_CN_API_KEY", {
-    keysUrl: "https://bailian.console.aliyun.com/",
-    keyLabel: "Qwen Token Plan CN API key",
-    hint: "Alibaba Model Studio (Bailian) token plan, China endpoint.",
-    billingMode: "subscription",
-  }),
+  qwenTokenPlan("qwen-token-plan", "Qwen Token Plan Team", "QWEN_TOKEN_PLAN_TEAM_API_KEY", "international"),
+  qwenTokenPlan("qwen-token-plan-individual", "Qwen Token Plan Individual", "QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY", "international"),
+  qwenTokenPlan("qwen-token-plan-cn", "Qwen Token Plan Team CN", "QWEN_TOKEN_PLAN_TEAM_CN_API_KEY", "china"),
+  qwenTokenPlan("qwen-token-plan-individual-cn", "Qwen Token Plan Individual CN", "QWEN_TOKEN_PLAN_INDIVIDUAL_CN_API_KEY", "china"),
   simple("xiaomi", "Xiaomi", "XIAOMI_API_KEY", {
     keysUrl: "https://platform.xiaomimimo.com/",
     hint: "Xiaomi MiMo models, pay-as-you-go endpoint.",
