@@ -7,7 +7,7 @@ import type { FastifyInstance } from "fastify";
 import { HELPERS_DIR } from "../helpers-env.ts";
 import { activePaths, touchProject } from "../projects.ts";
 import { currentProjectId } from "../scope.ts";
-import { guessMime, safePath, SandboxError } from "../sandbox-fs.ts";
+import { assertWritableFile, guessMime, safePath, SandboxError } from "../sandbox-fs.ts";
 import { priorIdentity, recordSave } from "../provenance/user-steps.ts";
 import { runHelperScript } from "./sci-helpers.ts";
 
@@ -80,6 +80,7 @@ async function saveOffice(
     throw new SandboxError(400, "Send Office changes with their original revision in If-Match");
   }
   const target = safePath(filePath), kind = kindOf(target);
+  assertWritableFile(target);
   const canonical = await fs.promises.realpath(target);
   if (saves.has(canonical)) throw new SandboxError(409, "Another save is in progress. Try again.");
   saves.add(canonical);
@@ -100,7 +101,7 @@ async function saveOffice(
     staging = path.join(path.dirname(target), ".office-" + randomUUID() + ".tmp");
     await fs.promises.writeFile(staging, edited, { flag: "wx", mode: (await fs.promises.stat(target)).mode });
     if (digest(await readBounded(safePath(filePath))) !== revision) throw new SandboxError(409, "This file changed during saving. The project file has not been overwritten.");
-    safePath(filePath);
+    assertWritableFile(safePath(filePath));
     fs.renameSync(staging, target);
     staging = undefined;
     touchProject(projectId);

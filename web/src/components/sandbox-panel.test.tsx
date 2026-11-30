@@ -3,16 +3,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "./i18n-provider";
 import { LOCALE_STORAGE_KEY } from "@/lib/i18n";
+import * as projects from "@/lib/projects";
 import { FileTreePanel } from "./sandbox-panel";
 import { TooltipProvider } from "./ui/tooltip";
 import type { TreeNode } from "@/lib/use-sandbox";
 
-function renderLargeTree(fileCount = 38_000, onUpload = vi.fn(), onSelect = vi.fn()) {
+function renderLargeTree(fileCount = 38_000, onUpload = vi.fn(), onSelect = vi.fn(), links: TreeNode[] = []) {
   const tree: TreeNode = {
     name: "sandbox",
     path: "",
     type: "directory",
     children: [
+      ...links,
       {
         name: "dataset",
         path: "dataset",
@@ -55,9 +57,31 @@ function renderLargeTree(fileCount = 38_000, onUpload = vi.fn(), onSelect = vi.f
 afterEach(() => window.localStorage.removeItem(LOCALE_STORAGE_KEY));
 
 describe("FileTreePanel", () => {
+  it("opens file aliases with the original file viewer and reveals a directory alias at its original location", async () => {
+    const get = vi.spyOn(projects, "apiFetch")
+      .mockResolvedValueOnce(Response.json({ kind: "file", path: "dataset/image-0.dcm" }))
+      .mockResolvedValueOnce(Response.json({ kind: "file", path: "dataset/image-0.dcm" }))
+      .mockResolvedValueOnce(Response.json({ kind: "directory", path: "dataset" }));
+    try {
+      const select = vi.fn();
+      renderLargeTree(1, vi.fn(), select, [
+        { name: "image alias", path: "image alias", type: "symlink", linkKind: "file" },
+        { name: "folder alias", path: "folder alias", type: "symlink", linkKind: "directory" },
+      ]);
+      await act(async () => fireEvent.click(screen.getByText("image alias")));
+      expect(select).toHaveBeenLastCalledWith("dataset/image-0.dcm", "preview");
+      await act(async () => fireEvent.doubleClick(screen.getByText("image alias")));
+      expect(select).toHaveBeenLastCalledWith("dataset/image-0.dcm", "open");
+      await act(async () => fireEvent.click(screen.getByText("folder alias")));
+      expect(screen.getByText("dataset").closest('[role="treeitem"]')).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByText("image-0.dcm")).toBeVisible();
+    } finally { get.mockRestore(); }
+  });
+
   it("localizes the collapse tooltip with the same title and description format as the toolbar", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
     renderLargeTree(0);
+    fireEvent.keyDown(document, { key: "Tab" });
     act(() => screen.getByRole("button", { name: "收起文件列表" }).focus());
     const tooltip = await screen.findByRole("tooltip");
     expect(tooltip).toHaveTextContent("收起文件列表");

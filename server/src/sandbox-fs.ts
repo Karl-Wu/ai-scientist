@@ -75,6 +75,12 @@ export function safePath(rel: string, sandbox: string = activePaths().sandbox): 
   return target;
 }
 
+export function assertWritableFile(target: string): void {
+  if (fs.lstatSync(target, { throwIfNoEntry: false })?.isSymbolicLink()) {
+    throw new SandboxError(403, "Symbolic links are read-only");
+  }
+}
+
 export function isUserVisible(absPath: string, sandboxRoot: string): boolean {
   const rel = path.relative(sandboxRoot, absPath);
   if (rel === "") return true;

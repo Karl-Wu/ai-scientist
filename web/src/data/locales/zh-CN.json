@@ -1,4 +1,8 @@
 {
+  "Open original file": "打开源文件",
+  "Locate original folder": "定位到原目录",
+  "File unavailable": "文件不可用",
+  "File too large to preview": "文件过大，无法预览",
   "Forward": "前进",
   "Enter a project HTML file path.": "请输入当前项目中的 HTML 文件路径。",
   "Project HTML address": "项目 HTML 文件地址",

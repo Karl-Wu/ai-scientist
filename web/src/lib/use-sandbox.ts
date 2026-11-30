@@ -15,7 +15,8 @@ import { tableDelimiter } from "@/lib/table-explorer";
 
 export interface TreeNode {
   name: string;
-  type: "file" | "directory";
+  type: "file" | "directory" | "symlink";
+  linkKind?: "file" | "directory";
   path: string;
   size?: number;
   children?: TreeNode[];

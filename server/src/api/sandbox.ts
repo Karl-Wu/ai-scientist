@@ -14,6 +14,7 @@ import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { ZipArchive } from "archiver";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { resolveTreeLink, isTreeExcludedDir } from "../sandbox-links.ts";
 import { activePaths, getProject, touchProject } from "../projects.ts";
 import { buildProjectArchive } from "../project-archive.ts";
 import { artifactProvenance } from "../provenance/lookup.ts";
@@ -27,7 +28,7 @@ import {
   recordUpload,
 } from "../provenance/user-steps.ts";
 import { currentProjectId } from "../scope.ts";
-import { apiRelative, guessMime, isUserVisible, isWithin, safePath, SandboxError } from "../sandbox-fs.ts";
+import { apiRelative, assertWritableFile, guessMime, isUserVisible, isWithin, safePath, SandboxError } from "../sandbox-fs.ts";
 import { sciHelperFor } from "./sci-helpers.ts";
 import { requestPreview } from "./sci-previews.ts";
 import { registerHtmlPreviewOpen } from "./html-preview.ts";
@@ -51,7 +52,7 @@ const MAX_TABLE_PREVIEW_BYTES = 8_000_000;
 // A self-contained HTML report can carry both a renderer and its data.
 const MAX_HTML_PREVIEW_BYTES = 8_000_000;
 const MAX_UPLOAD_CHUNK_BYTES = 16 * 1024 * 1024;
-const TREE_EXCLUDED_DIRS = new Set(["__pycache__", "node_modules"]);
+
 
 function textFileVersion(stat: fs.BigIntStats): string {
   return 'W/"' + [stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join("-") + '"';
@@ -67,13 +68,6 @@ function editableTableVersion(target: string): string {
     throw new SandboxError(412, "The table changed since it was opened");
   }
   return textFileVersion(stat);
-}
-
-function isTreeExcludedDir(name: string): boolean {
-  return (
-    TREE_EXCLUDED_DIRS.has(name) ||
-    /(?:^|[-_.])(?:venv|virtualenv)$/i.test(name)
-  );
 }
 
 /**
@@ -158,7 +152,8 @@ function writeFileAtomic(target: string, data: Buffer | string): void {
 
 interface TreeNode {
   name: string;
-  type: "file" | "directory";
+  type: "file" | "directory" | "symlink";
+  linkKind?: "file" | "directory";
   path: string;
   size?: number;
   children?: TreeNode[];
@@ -204,6 +199,9 @@ async function buildTree(
       // files and are never useful in the user-facing project browser.
       if (isTreeExcludedDir(entry.name)) continue;
       node.children!.push(await buildTree(abs, sandboxRoot, depth + 1));
+    } else if (entry.isSymbolicLink()) {
+      const link = await resolveTreeLink(sandboxRoot, rel).catch(() => null);
+      if (link) node.children!.push({ name: entry.name, type: "symlink", linkKind: link.kind, path: rel });
     } else if (entry.isFile()) {
       // Size is optional in the wire schema and unused by the UI. Avoiding a
       // separate stat call per file makes large scientific datasets much
@@ -412,6 +410,15 @@ async function handleChunkTransfer(req: ChunkTransferRequest, reply: FastifyRepl
 export async function registerSandboxRoutes(app: FastifyInstance): Promise<void> {
   registerHtmlPreviewOpen(app);
 
+  app.get<{ Querystring: { path: string } }>("/sandbox/link", async (req, reply) => {
+    reply.header("Cache-Control", "no-store");
+    try {
+      const root = activePaths().sandbox;
+      const link = await resolveTreeLink(root, req.query.path);
+      return { kind: link.kind, path: link.targetPath };
+    } catch (err) { return handle(reply, err); }
+  });
+
   app.get("/sandbox/tree", async (req, reply) => {
     const root = activePaths().sandbox;
     const payload = fs.existsSync(root)
@@ -596,6 +603,7 @@ export async function registerSandboxRoutes(app: FastifyInstance): Promise<void>
         if (body.length > MAX_TABLE_PREVIEW_BYTES) throw new SandboxError(413, "The edited table exceeds the preview size limit");
         if (!isUtf8(body)) throw new SandboxError(400, "The edited table must be UTF-8");
       }
+      assertWritableFile(target);
       const version = expected === undefined ? undefined : editableTableVersion(target);
       const before = await priorIdentity(sandboxRoot, target);
       // Recheck after hashing so another API save cannot overwrite a newer file.
@@ -604,6 +612,7 @@ export async function registerSandboxRoutes(app: FastifyInstance): Promise<void>
         throw new SandboxError(412, "The table changed since it was opened");
       }
       fs.mkdirSync(path.dirname(target), { recursive: true });
+      assertWritableFile(safePath(req.query.path));
       writeFileAtomic(target, body);
       touchProject(currentProjectId());
       // An editor save otherwise leaves the artifact "stale" with nothing in

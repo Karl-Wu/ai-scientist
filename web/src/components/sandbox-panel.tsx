@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "sonner";
+import { apiFetch, useProjectScopeId } from "@/lib/projects";
 import { useT } from "@/components/i18n-provider";
 
 import {
@@ -31,6 +33,7 @@ import {
 } from "@/components/ui/popover";
 import {
   ChevronRightIcon,
+  Link2Icon,
   FolderIcon,
   FolderOpenIcon,
   FolderPlusIcon,
@@ -129,6 +132,7 @@ function InlineInput({
 
 interface VirtualTreeRowProps {
   row: VisibleTreeRow;
+  onLink: (path: string, mode: FileOpenMode) => void;
   top: number;
   onSelect: (path: string, mode: FileOpenMode) => void;
   onDownload: (path: string) => void;
@@ -152,6 +156,7 @@ interface VirtualTreeRowProps {
 
 const VirtualTreeRow = memo(function VirtualTreeRow({
   row,
+  onLink,
   top,
   onSelect,
   onDownload,
@@ -206,6 +211,24 @@ const VirtualTreeRow = memo(function VirtualTreeRow({
   const isDirectory = node.type === "directory";
   const isExpanded = isDirectory && expandedPaths.has(node.path);
   const isSelected = selectedPath === node.path;
+
+  if (node.type === "symlink") {
+    return <button type="button" role="treeitem" aria-level={row.depth + 1}
+      aria-selected={isSelected} style={style} onClick={() => onLink(node.path, "preview")}
+      onDoubleClick={() => onLink(node.path, "open")}
+      onKeyDown={event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onLink(node.path, event.key === "Enter" ? "open" : "preview");
+        }
+      }}
+      title={t(node.linkKind === "directory" ? "Locate original folder" : "Open original file")}
+      className={cn("absolute inset-x-0 top-0 flex items-center gap-1 rounded pr-2 text-left hover:bg-muted/50", isSelected && "bg-muted")}>
+      <Link2Icon className="size-4 shrink-0 text-muted-foreground" />
+      {node.linkKind === "directory" && <FolderIcon className="size-4 shrink-0 text-blue-500" />}
+      <span className="truncate">{node.name}</span>
+    </button>;
+  }
 
   if (isDirectory) {
     return (
@@ -416,7 +439,7 @@ const VirtualTreeRow = memo(function VirtualTreeRow({
 });
 
 function countFiles(node: TreeNode): number {
-  if (node.type === "file") return 1;
+  if (node.type === "file" || node.linkKind === "file") return 1;
   return (node.children ?? []).reduce((sum, c) => sum + countFiles(c), 0);
 }
 
@@ -550,7 +573,39 @@ export const FileTreePanel = memo(function FileTreePanel({
     [allDirPaths, expandedPaths],
   );
 
+  const projectId = useProjectScopeId();
+  const [located, setLocated] = useState<string | null>(null);
+  const request = useRef(0);
+  useEffect(() => () => { request.current++; }, [projectId]);
+  const activateLink = useCallback(async (alias: string, mode: FileOpenMode) => {
+    const id = ++request.current;
+    try {
+      const response = await apiFetch("/sandbox/link?" + new URLSearchParams({ path: alias }), { cache: "no-store" }, projectId);
+      if (!response.ok || response.headers.has("X-Project-Fallback")) throw new Error();
+      const link = await response.json() as { kind: "file" | "directory"; path: string };
+      if (id !== request.current) return;
+      if (link.kind === "file") {
+        setLocated(null);
+        onSelect(link.path, mode);
+      } else {
+        const parts = link.path.split("/");
+        setExpandedPaths(prev => new Set([...prev, ...parts.map((_, i) => parts.slice(0, i + 1).join("/"))]));
+        setLocated(link.path);
+      }
+    } catch {
+      if (id === request.current) { toast.error(t("File unavailable")); onRefresh(); }
+    }
+  }, [projectId, onSelect, t, onRefresh]);
+
+  const selectFile = useCallback((path: string, mode: FileOpenMode) => {
+    request.current++;
+    setLocated(null);
+    onSelect(path, mode);
+  }, [onSelect]);
+
   const handleToggleDirectory = useCallback((path: string) => {
+    request.current++;
+    setLocated(null);
     setExpandedPaths((prev) => {
       const next = new Set(prev);
       if (next.has(path)) next.delete(path);
@@ -623,6 +678,12 @@ export const FileTreePanel = memo(function FileTreePanel({
     observer.observe(viewport);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (!located || !treeViewportRef.current) return;
+    const index = visibleRows.findIndex(row => row.kind === "node" && row.node.path === located);
+    if (index >= 0) treeViewportRef.current.scrollTop = index * FILE_TREE_ROW_HEIGHT;
+  }, [located, visibleRows]);
 
   const range = useMemo(
     () => virtualTreeRange(visibleRows.length, scrollTop, viewportHeight),
@@ -782,13 +843,14 @@ export const FileTreePanel = memo(function FileTreePanel({
                 key={row.kind === "node" ? row.node.path : `create:${row.parentPath}`}
                 row={row}
                 top={(range.start + index) * FILE_TREE_ROW_HEIGHT}
-                onSelect={onSelect}
+                onLink={activateLink}
+                onSelect={selectFile}
                 onDownload={onDownload}
                 onDelete={onDelete}
                 onDownloadDir={onDownloadDir}
                 onDeleteDir={onDeleteDir}
                 onMove={onMove}
-                selectedPath={selectedPath}
+                selectedPath={located ?? selectedPath}
                 renamingPath={renamingPath}
                 onStartRename={setRenamingPath}
                 onRename={handleRename}
