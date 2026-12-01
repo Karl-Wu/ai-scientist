@@ -279,7 +279,7 @@ Node：v22.23.5；Python：3.11.2；uv：0.9.30
 
 ### 步骤 5C：前端与 Gateway 迁入 K8s（清单已调整，待确认应用）
 
-已确认前端与 Gateway 都进入 Kubernetes，PostgreSQL 暂留 Docker。继续采用 92 承载试点 Pod，数据库走 `kady-gateway-postgres.kady-system.svc:5432`，其手工 Endpoint 指向 `10.201.0.117:55432`，使用步骤 2A 已验收的端口。无需再改 PostgreSQL 容器。
+已确认前端与 Gateway 都进入 Kubernetes，PostgreSQL 暂留 Docker。数据库走 `kady-gateway-postgres.kady-system.svc:5432`，其手工 Endpoint 指向 `10.201.0.117:55432`，使用步骤 2A 已验收的端口。无需再改 PostgreSQL 容器。
 
 前端使用 `deploy.deepexi.com/onefastdata/kady-web:6159134`，K8s Service 使用 `NodePort 31300`。因 Docker 前端暂占 13000，先部署新 Pod，在集群内检查页面和同源认证转发；确认可回退后，再停止旧 `kady-web` 容器，将 K8s Web Service 的 NodePort 改为 `13000` 以接管原入口。回退时先把 NodePort 恢复为 31300，再启动旧 Docker `kady-web`。
 
@@ -304,6 +304,18 @@ Web：继续沿用已验收的 deploy.deepexi.com/onefastdata/kady-web:6159134�
 首次远端核对命令因本地 PowerShell 引号展开在构建前失败；修正后还因 `git diff --quiet` 预期的“服务器源码与 HEAD 不同”而停止。确认改动与已提交内容一致后才执行构建。没有因这些失败清理数据或重启服务。传输用临时归档尚待单独清理确认。
 
 **下一步需单独确认：** 在 117 执行 `node deploy/kubernetes/prepare-provider.mjs` 生成新的内部 CA、Gateway 签名密钥及 K8s 配置；只在同名文件已存在时拒绝覆盖，不打印或提交任何秘密。随后创建仅限本项目的 Secrets 并应用 `deploy/kubernetes/gateway.yaml` 中的命名空间、RBAC、Gateway、Web、NodePort 31300 与 PostgreSQL Service/Endpoints。此步骤仍不创建用户 Agent 或 PVC，不停止 Docker Web/Gateway、不切换 13000。
+
+**首次应用结果与调度调整：** 宿主机 Node 因 CentOS 7 的 glibc/libstdc++ 版本不足无法运行生成脚本，Gateway 镜像也不含 OpenSSL。改用含 Node 和 OpenSSL 的 Agent 镜像执行同一生成脚本，凭据已写入受限 `deploy/runtime/`，未输出秘密。完成两个命名空间创建后，清单通过服务端预检；已创建 Gateway 配置和运行时 Secrets，以及 Gateway、Web、RBAC、数据库 Service/Endpoints 和 NetworkPolicy。没有创建用户 Agent 或 PVC，也没有停止或切换现有 Docker 服务。
+
+首次等待 Gateway 可用超时：92 节点的 16 核已预留 15.95 核（99%），仅约 50m 剩余，而 Gateway/Web 各申请 100m，所以两个 Pod 均 Pending；117、91 的既存 disk-pressure 污点不被容忍。没有抢占、驱逐或修改其他工作负载。部署负责人明确要求不要指定机器，因此移除 Gateway 和 Web 的 `nodeSelector`，由调度器选择可用节点；Agent 模板本来就没有固定节点。保留原 CPU/内存申请与限制，不添加磁盘压力容忍。继续观察自动调度结果，尚不能称为部署验收通过。
+
+**自动调度后的两项启动故障：** Gateway 已调度并能拉取 `e8858b3`，但 Secret 的 `defaultMode: 0400` 使非 root 容器用户不能读取 `/app/config/gateway.config.json`，因此 CrashLoopBackOff。Kubernetes Secret 卷不支持 `fsGroup` 改变该文件所有权；将两个 Secret 卷的挂载模式改为 `0444`，源文件仍为 root 0600，Gateway 以非 root 用户运行。Web 则因 `onefastdata/kady-web:6159134` 尚未推送而 ImagePullBackOff；需推送已验收的本地同名镜像后重试。这两步不改变 13000、不触发用户 Agent，也不暴露数据库或认证秘密。
+
+**Gateway 与 Web 的集群内验收（已通过，尚未切换入口）：** 推送已验收的本地 Web 镜像后，远端 manifest 摘要为 `sha256:75cfdc084193c9fbbebd36b0aa0ff669dd30f3eeed994f9edb924411cf4bbbf6`。两个 Deployment 完成滚动，均 `1/1 Running`，由调度器放在 92；清单不再有节点绑定。Gateway `/livez`、`/readyz` 均为 200，数据库通过手工 Endpoint `10.201.0.117:55432` 连接成功。ServiceAccount 可在 `kady-agents` 创建 StatefulSet 和 PVC，不能在 `kady-system` 创建 StatefulSet。`http://10.201.0.117:31300/` 返回 200；其 `/auth/login-url` 经集群 Gateway 返回 Workbench 授权地址，客户端为 `DeepexiScience`，PKCE 为 S256，回调仍为 `http://10.201.0.117:13000/auth/callback`。
+
+`kady-agents` 当前没有任何 Pod、StatefulSet、Service 或 PVC，符合“登录后按需创建”。旧 Docker `kady-web`、`kady-gateway`、`kady-gateway-postgres` 均保持运行，13000 返回 200；未注销现有会话、未触发真实登录。31300 只用于预验收，不能直接拿来登录：浏览器最终回调仍指向 13000，必须完成下一步入口切换后再验收登录和 Agent。
+
+**下一步需单独确认：** 停止旧 Docker `kady-web`，把 K8s `kady-web` Service 的 NodePort 从 31300 改为 13000，以接管原入口；旧 Docker Gateway 和 PostgreSQL 不动。验收 13000 页面、同源认证和回退后再通过真实 Workbench 登录创建首个用户 Agent。回退顺序为恢复 NodePort 31300，再启动原 Docker `kady-web`。
 
 ## 当前待办
 
