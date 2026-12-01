@@ -348,6 +348,8 @@ Gateway 通过内部 CA 请求 `https://agent-9d43d99dd6b0.kady-agents.svc:8000/
 
 现有 `deploy/runtime/gateway.kubernetes.config.json` 的 `kubernetes.image` 已改为上述不可变摘要，Gateway 配置 Secret 已更新并滚动完成；未重新生成或替换签名密钥、内部 CA。失败用户的 StatefulSet 改用同一 digest、`Always`，删除失败 Pod 后重建为 `1/1 Running`、零重启，原 PVC 和身份 Secret 均保留。Gateway 使用该内部 CA 访问第二个用户的私有 HTTPS `/health` 返回 200，随后通过同一 `AgentRegistry` 完成原用户路由登记。两个用户 Agent 当前均就绪，可重新登录 `http://10.201.0.117:31300` 验收各自项目空间。
 
+**项目列表 403 修复（已通过服务接口验证）：** 第二个用户登录后显示 `listProjects 403`，Agent 日志明确为 `origin_not_allowed`。该用户的 StatefulSet 在旧 Gateway 镜像运行期间创建，`KADY_ALLOWED_ORIGINS` 仍为默认值 `http://localhost:3000`；实际 Origin 是 `http://10.201.0.117:31300`。使用受限 ServiceAccount 按已知 Agent 名称逐一 GET/PUT 修正该变量，保持用户、镜像和存储不变；未添加枚举 StatefulSet 的权限。删除第二个用户的旧 Pod 后就绪为 `1/1 Running`。随后用该用户的短期签名令牌经内部 CA 请求 `/settings/defaults` 和 `/projects`，均返回 200；项目列表只有该用户的 `Default`。新 Provider 配置已经带 `allowedOrigins=http://10.201.0.117:31300`，后续新 Agent 不再使用本地默认来源。
+
 ## 当前待办
 
 - [x] 步骤 2：独立 PostgreSQL 容器与数据卷。
