@@ -285,11 +285,25 @@ Node：v22.23.5；Python：3.11.2；uv：0.9.30
 
 公网 Origin 和 Workbench 回调始终保留 `http://10.201.0.117:13000`，因此未接通 13000 之前不做登录切换验收。切换前后都要核对页面、OIDC 授权地址和原登录 Cookie。此入口仍是 HTTP 临时试点，不是生产 HTTPS 验收。
 
-Gateway 使用 `deploy.deepexi.com/onefastdata/kady-gateway:6c3c6c3` 和单副本 `Recreate`，配置与内部 CA/签名密钥以受限 Secret 注入。只有新 Gateway 的存活/就绪、数据库、OIDC 及 RBAC 都通过后才切换。旧 Docker Gateway 暂不停止，避免登录入口不可用。
+Gateway 使用 `deploy.deepexi.com/onefastdata/kady-gateway:e8858b3` 和单副本 `Recreate`，配置与内部 CA/签名密钥以受限 Secret 注入。只有新 Gateway 的存活/就绪、数据库、OIDC 及 RBAC 都通过后才切换。旧 Docker Gateway 暂不停止，避免登录入口不可用。
 
 **2026-12-01 应用前代码校验：** 已确认先复核并提交本步骤，再构建新 Gateway 镜像，不把此前未包含 Provider Host/Origin 修正的镜像冒充为最终版本。Gateway 27 项单元测试及 TypeScript 类型检查通过；随后补充 Host、监听和单写者策略断言，6 项 Kubernetes Agent 测试及类型检查再次通过。Agent 的允许 Host 始终包含自身短 Service 名和完整 Service DNS，可选追加公网 Host；探针入站规则与逐用户模板保持一致。Git 提交只纳入 Gateway、Agent Dockerfile、部署清单和本文档，不纳入 `deploy/runtime/`、OIDC HTML 草稿或 `start-logged.mjs`。测试通过不等于真实集群部署通过。
 
 **下一步需单独确认：** 将本次校验改动提交并推送到 `gateway`；同步至 117 后构建并推送该提交对应的 Gateway 镜像，必要时重建相同版本的 Web 镜像。随后另行确认生成现场凭据和应用 Kubernetes 清单；在此之前不创建命名空间、Secret、用户 Agent 或 PVC，不切换现有前端与 Gateway。
+
+**提交与镜像构建结果（已完成，未应用清单）：** 已提交并推送 `e8858b3`（`feat: add Kubernetes Gateway deployment manifests`）。由于服务器 Git 元数据仍为 `6c3c6c3` 且包含相同本地修改，本次用该提交的归档同步源文件，不强行重置或丢弃服务器文件；`deploy/runtime/` 未进入归档、未被覆盖或读取。随后只构建并推送 Gateway，未启动容器、未修改运行中服务。
+
+```text
+镜像：deploy.deepexi.com/onefastdata/kady-gateway:e8858b3
+本地镜像 ID：sha256:a07c8394e993ddb182576414032294b8c20ba64eb3cc07383ee1e01a4e653516
+远端 manifest 摘要：sha256:5e546eb252ccf692cc4c2e1d863a07709e858f47ac5190bad53c53c3ca1ccd91
+依赖审计：1 个 low severity 项，未强制升级改变依赖。
+Web：继续沿用已验收的 deploy.deepexi.com/onefastdata/kady-web:6159134，本次无需重建。
+```
+
+首次远端核对命令因本地 PowerShell 引号展开在构建前失败；修正后还因 `git diff --quiet` 预期的“服务器源码与 HEAD 不同”而停止。确认改动与已提交内容一致后才执行构建。没有因这些失败清理数据或重启服务。传输用临时归档尚待单独清理确认。
+
+**下一步需单独确认：** 在 117 执行 `node deploy/kubernetes/prepare-provider.mjs` 生成新的内部 CA、Gateway 签名密钥及 K8s 配置；只在同名文件已存在时拒绝覆盖，不打印或提交任何秘密。随后创建仅限本项目的 Secrets 并应用 `deploy/kubernetes/gateway.yaml` 中的命名空间、RBAC、Gateway、Web、NodePort 31300 与 PostgreSQL Service/Endpoints。此步骤仍不创建用户 Agent 或 PVC，不停止 Docker Web/Gateway、不切换 13000。
 
 ## 当前待办
 
