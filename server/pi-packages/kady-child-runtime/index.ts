@@ -33,13 +33,15 @@ export default function (pi: ExtensionAPI) {
     dispose = registerBackgroundWorkProvider({
       name: `kady-modal-child:${sessionId}`,
       listActiveWork(context) {
-        if (context?.sessionId !== sessionId || !fs.existsSync(jobsDir)) return [];
+        if (!context || !file || !fs.existsSync(jobsDir)) return [];
+        const owner = [sessionId, file].find((id) => context.sessionIds.includes(id));
+        if (!owner) return [];
         return fs.readdirSync(jobsDir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).flatMap(({ name: id }) => {
           const filePath = path.join(jobsDir, id, "job.json");
           if (!fs.existsSync(filePath)) return [];
           const job = JSON.parse(fs.readFileSync(filePath, "utf8"));
           return job.owner?.subagentSessionFile === file && !["succeeded", "failed", "cancelled", "lost"].includes(job.state)
-            ? [{ id: `modal:${job.id}`, sessionId }] : [];
+            ? [{ id: `modal:${job.id}`, sessionId: owner }] : [];
         });
       },
     });

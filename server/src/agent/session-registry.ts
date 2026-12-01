@@ -1,7 +1,7 @@
 import { makeSubagentControlExtension, subagentHost } from "./subagent-control.ts";
 import { pathToFileURL } from "node:url";
 import { patchSubagents } from "../../scripts/patch-subagents.mjs";
-import { setHostMeter } from "./subagent-host.mjs";
+import { limitCacheWarmingMode, setHostMeter } from "./subagent-host.mjs";
 import { handleSubagentMeter } from "./subagent-meter.ts";
 /**
  * Live AgentSession registry.
@@ -379,6 +379,10 @@ async function build(
   // One settings manager for the loader and the session, so the lead's
   // default-tool additions apply on top of the user's own `defaultTools`.
   const settingsManager = SettingsManager.create(paths.sandbox, getAgentDir());
+  // Pi 1.7 can send paid cache refreshes after the turn settles. The Kady
+  // ledger records the stats delta during the turn, so retain streaming-only
+  // refreshes and respect a saved off preference.
+  limitCacheWarmingMode(settingsManager, "streaming");
   const resourceLoader = new DefaultResourceLoader({
     cwd: paths.sandbox,
     agentDir: getAgentDir(),

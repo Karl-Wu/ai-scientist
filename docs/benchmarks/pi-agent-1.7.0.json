@@ -1,0 +1,332 @@
+{
+  "environment": {
+    "node": "v22.22.2",
+    "platform": "darwin",
+    "arch": "arm64",
+    "ripgrep": "ripgrep 15.1.0"
+  },
+  "fixture": {
+    "bytes": 101015586,
+    "lines": 483328,
+    "sha256": "090d95b3c9b3be0712e334bfd33ae99441061461c3793222f5f382f226eccf94"
+  },
+  "runs": 7,
+  "read": {
+    "offset": 257,
+    "limit": 128
+  },
+  "grep": {
+    "context": 2
+  },
+  "method": "One warmup per tool per version, one new Node process per measurement, shared warm filesystem cache. Tool latency excludes SDK loading. Peak RSS includes the Node SDK process and excludes child ripgrep. No model requests. Each result must exactly match the generated fixture excerpt.",
+  "versions": [
+    "1.3.0",
+    "1.7.0"
+  ],
+  "results": {
+    "1.3.0": {
+      "catalog": {
+        "openai": {
+          "gpt-6.2-sol": null,
+          "gpt-6.2-astra": null
+        },
+        "azure": {
+          "gpt-6.2-sol": null,
+          "gpt-6.2-astra": null
+        },
+        "openai-codex": {
+          "gpt-6.2-sol": null,
+          "gpt-6.2-astra": null
+        }
+      },
+      "read": {
+        "samples": [
+          {
+            "latencyMs": 688.572208,
+            "processPeakRssMiB": 388.390625,
+            "outputBytes": 26843
+          },
+          {
+            "latencyMs": 809.2855409999997,
+            "processPeakRssMiB": 376.34375,
+            "outputBytes": 26843
+          },
+          {
+            "latencyMs": 789.905458,
+            "processPeakRssMiB": 378.5,
+            "outputBytes": 26843
+          },
+          {
+            "latencyMs": 813.155958,
+            "processPeakRssMiB": 319.640625,
+            "outputBytes": 26843
+          },
+          {
+            "latencyMs": 582.5495000000001,
+            "processPeakRssMiB": 389.640625,
+            "outputBytes": 26843
+          },
+          {
+            "latencyMs": 349.241709,
+            "processPeakRssMiB": 405.96875,
+            "outputBytes": 26843
+          },
+          {
+            "latencyMs": 357.109292,
+            "processPeakRssMiB": 380.078125,
+            "outputBytes": 26843
+          }
+        ],
+        "summary": {
+          "latencyMs": {
+            "median": 688.572208,
+            "min": 349.241709,
+            "max": 813.155958
+          },
+          "processPeakRssMiB": {
+            "median": 380.078125,
+            "min": 319.640625,
+            "max": 405.96875
+          },
+          "outputBytes": {
+            "median": 26843,
+            "min": 26843,
+            "max": 26843
+          }
+        }
+      },
+      "grep": {
+        "samples": [
+          {
+            "latencyMs": 474.1254170000002,
+            "processPeakRssMiB": 389.34375,
+            "outputBytes": 1163
+          },
+          {
+            "latencyMs": 426.5528750000001,
+            "processPeakRssMiB": 408.921875,
+            "outputBytes": 1163
+          },
+          {
+            "latencyMs": 357.23516600000005,
+            "processPeakRssMiB": 409.265625,
+            "outputBytes": 1163
+          },
+          {
+            "latencyMs": 279.44166599999994,
+            "processPeakRssMiB": 421.984375,
+            "outputBytes": 1163
+          },
+          {
+            "latencyMs": 387.508375,
+            "processPeakRssMiB": 380.96875,
+            "outputBytes": 1163
+          },
+          {
+            "latencyMs": 330.3897079999999,
+            "processPeakRssMiB": 406.09375,
+            "outputBytes": 1163
+          },
+          {
+            "latencyMs": 345.38483299999996,
+            "processPeakRssMiB": 376.09375,
+            "outputBytes": 1163
+          }
+        ],
+        "summary": {
+          "latencyMs": {
+            "median": 357.23516600000005,
+            "min": 279.44166599999994,
+            "max": 474.1254170000002
+          },
+          "processPeakRssMiB": {
+            "median": 406.09375,
+            "min": 376.09375,
+            "max": 421.984375
+          },
+          "outputBytes": {
+            "median": 1163,
+            "min": 1163,
+            "max": 1163
+          }
+        }
+      }
+    },
+    "1.7.0": {
+      "catalog": {
+        "openai": {
+          "gpt-6.2-sol": {
+            "contextWindow": 272000,
+            "maxTokens": 128000
+          },
+          "gpt-6.2-astra": {
+            "contextWindow": 272000,
+            "maxTokens": 128000
+          }
+        },
+        "azure": {
+          "gpt-6.2-sol": {
+            "contextWindow": 1050000,
+            "maxTokens": 128000
+          },
+          "gpt-6.2-astra": {
+            "contextWindow": 1050000,
+            "maxTokens": 128000
+          }
+        },
+        "openai-codex": {
+          "gpt-6.2-sol": {
+            "contextWindow": 500000,
+            "maxTokens": 128000
+          },
+          "gpt-6.2-astra": {
+            "contextWindow": 272000,
+            "maxTokens": 128000
+          }
+        }
+      },
+      "read": {
+        "samples": [
+          {
+            "latencyMs": 425.85862499999985,
+            "processPeakRssMiB": 125.171875,
+            "outputBytes": 26843
+          },
+          {
+            "latencyMs": 525.0797499999999,
+            "processPeakRssMiB": 128.84375,
+            "outputBytes": 26843
+          },
+          {
+            "latencyMs": 701.8185830000002,
+            "processPeakRssMiB": 115.96875,
+            "outputBytes": 26843
+          },
+          {
+            "latencyMs": 305.94833300000005,
+            "processPeakRssMiB": 136.90625,
+            "outputBytes": 26843
+          },
+          {
+            "latencyMs": 212.5975410000001,
+            "processPeakRssMiB": 141.078125,
+            "outputBytes": 26843
+          },
+          {
+            "latencyMs": 207.26025000000004,
+            "processPeakRssMiB": 152.890625,
+            "outputBytes": 26843
+          },
+          {
+            "latencyMs": 212.61741699999993,
+            "processPeakRssMiB": 161.75,
+            "outputBytes": 26843
+          }
+        ],
+        "summary": {
+          "latencyMs": {
+            "median": 305.94833300000005,
+            "min": 207.26025000000004,
+            "max": 701.8185830000002
+          },
+          "processPeakRssMiB": {
+            "median": 136.90625,
+            "min": 115.96875,
+            "max": 161.75
+          },
+          "outputBytes": {
+            "median": 26843,
+            "min": 26843,
+            "max": 26843
+          }
+        }
+      },
+      "grep": {
+        "samples": [
+          {
+            "latencyMs": 129.19712499999991,
+            "processPeakRssMiB": 124.3125,
+            "outputBytes": 1163
+          },
+          {
+            "latencyMs": 29.04774999999995,
+            "processPeakRssMiB": 129.640625,
+            "outputBytes": 1163
+          },
+          {
+            "latencyMs": 27.750208000000043,
+            "processPeakRssMiB": 127,
+            "outputBytes": 1163
+          },
+          {
+            "latencyMs": 28.491083000000003,
+            "processPeakRssMiB": 126.359375,
+            "outputBytes": 1163
+          },
+          {
+            "latencyMs": 31.896583000000078,
+            "processPeakRssMiB": 126.609375,
+            "outputBytes": 1163
+          },
+          {
+            "latencyMs": 31.127040999999963,
+            "processPeakRssMiB": 126.3125,
+            "outputBytes": 1163
+          },
+          {
+            "latencyMs": 29.246749999999906,
+            "processPeakRssMiB": 127.234375,
+            "outputBytes": 1163
+          }
+        ],
+        "summary": {
+          "latencyMs": {
+            "median": 29.246749999999906,
+            "min": 27.750208000000043,
+            "max": 129.19712499999991
+          },
+          "processPeakRssMiB": {
+            "median": 126.609375,
+            "min": 124.3125,
+            "max": 129.640625
+          },
+          "outputBytes": {
+            "median": 1163,
+            "min": 1163,
+            "max": 1163
+          }
+        }
+      }
+    }
+  },
+  "deltas": {
+    "read": {
+      "latencyMs": {
+        "medianPairedChange": -262.7135830000002,
+        "medianPairedChangePct": -40.46152767147825
+      },
+      "processPeakRssMiB": {
+        "medianPairedChange": -248.5625,
+        "medianPairedChangePct": -63.79275774952881
+      },
+      "outputBytes": {
+        "medianPairedChange": 0,
+        "medianPairedChangePct": 0
+      }
+    },
+    "grep": {
+      "latencyMs": {
+        "medianPairedChange": -329.484958,
+        "medianPairedChangePct": -91.5321267161723
+      },
+      "processPeakRssMiB": {
+        "medianPairedChange": -279.28125,
+        "medianPairedChangePct": -68.29696992854686
+      },
+      "outputBytes": {
+        "medianPairedChange": 0,
+        "medianPairedChangePct": 0
+      }
+    }
+  }
+}

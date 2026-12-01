@@ -1,0 +1,2833 @@
+{
+  "date": "2026-11-30",
+  "ade_version": "0.1.0",
+  "input": "Demo-verify / 31 ODS",
+  "baseline_commit": "d994451",
+  "upgrade_commit": "0cff6db",
+  "scope": "Functionality on isolated development fixtures; no real model service or production publication",
+  "verdict": "no upgrade regression observed in the completed functional scenarios",
+  "evidence": {
+    "ods_modeling": {
+      "pass": true,
+      "input": {
+        "source_tables": 31,
+        "workbook_rows": 11920,
+        "matched_workbook_and_parquet_sha256": 62,
+        "previous_cell_comparison_count": 342376,
+        "exact_generated_definition_hashes_match": true
+      },
+      "before": {
+        "version": "1.3.0",
+        "ade_version": "0.1.0",
+        "compiler": {
+          "backend": "official-node-compiler",
+          "execution_in_compiler": false,
+          "expected_version": "0.0.437",
+          "model_metadata": true,
+          "relationship_metadata": true,
+          "result_metadata": true,
+          "sql_compilation": true
+        },
+        "project_id": "1e3c839a-cd8e-4f6e-9a23-3d4e5ac90c89",
+        "same_id_on_repeat": true,
+        "explicit_project_scoped": true,
+        "table_count": 31,
+        "total_rows": 11920,
+        "generated_query_count": 31,
+        "generated": {
+          "model.yaml": "8f48cf02c46fad7e8814582792be22d344687da0ff1ada7932196e0aafdce019",
+          "models/model.malloy": "420feb470fa62188e56c9ca197a438cd691569bac8ca793a5cdcef9b19ed77b6",
+          "queries/ods_admission_mr_rows.malloy": "4506d69b8dc520c0dfea5bcb6088b0c662bb8ba2adae0f81372ded07bd5e3502",
+          "queries/ods_clinic_case_doc_rows.malloy": "3a35ffaf9ac5ceb80dd2447b7b6a294de9a23b71e195286b34af15c52325cd1b",
+          "queries/ods_clinic_diagnosis_rows.malloy": "73458f26cbaa5fff3bd4064611dd62515051a8e7ac29a98955ee9a5e3b1a7a7a",
+          "queries/ods_clinic_mr_rows.malloy": "39fb9ed43bdc803bbd03f130b48f27676e1647fe7440c37da1a631e447976999",
+          "queries/ods_clinic_orders_detail_rows.malloy": "e096f925b7763fe56ebd4dff9aec6bdfd028b25a8064120896bc74ed841243b8",
+          "queries/ods_clinic_orders_master_rows.malloy": "8b0b3f4403e11e078555addb75037c64c3e6e18f39e226a022b88806df315773",
+          "queries/ods_clinic_visit_rows.malloy": "cf799224b967ecea2f888abdcc68d040086895f21d711ea284ca286db6fad760",
+          "queries/ods_dischged_mr_rows.malloy": "a0bffd8d4336a8665c38b1294b1debd9bf3710783102bbeed98eef6c4ba0dd61",
+          "queries/ods_documentcontent_rows.malloy": "72f67696052367e1b28ad72925843ee8f8adb22644a04ef95550d37d61944f63",
+          "queries/ods_er_observe_rows.malloy": "e34be3a05983d6c95c3c767f49a96355b3e2b6f7e77efe4c0c53f5b8a7b74c39",
+          "queries/ods_exam_follow_detail_rows.malloy": "65ff19449120a8d2cc3293779df1d1796d1a3d64513dd05e7cf33c035f10f2ef",
+          "queries/ods_exam_follow_master_rows.malloy": "7d87c5401376a944e0c829dd4058b8e3581ff3fba467e40ee30b6762ece1b727",
+          "queries/ods_exam_report_detail_rows.malloy": "5de499a83d3a12202c8086b7f1209c64437831c15dcffbbc0752652ab8275eba",
+          "queries/ods_exam_report_master_rows.malloy": "21ce68383f4406bb32fd2fd0d639312f19ef204cd046ff25f8e7db0ead56206f",
+          "queries/ods_gmvisit_lab_rows.malloy": "0d6872564627c37ef12dc9e317bb262db2b327ba2d2ddcebbbe9264570f2d582",
+          "queries/ods_infect_report_card_rows.malloy": "bfcb70f6a59b86202708bc804ef78a2a55999f83c388910eba0960f74104909a",
+          "queries/ods_inp_bill_rows.malloy": "c3091cc1107574f3a030b8640348c846e5b0af5f0196de5fe7227bd1967f5b9b",
+          "queries/ods_inp_mr_front_sheet_diag_rows.malloy": "52d08096e946a66a94fb29fee5ba74fa42edbc88a51b0f5033c0bb9540c209af",
+          "queries/ods_inp_mr_front_sheet_icu_rows.malloy": "8dd0ca95a2bca6024d2617ba8b65d16e16e153c28d953583a5e7cbc1c09c14e3",
+          "queries/ods_inp_mr_front_sheet_ope_rows.malloy": "04729facc35f3798085a9821afa1440b41129fe5e47cf9e040ee1a19274d2e92",
+          "queries/ods_inp_mr_front_sheet_rows.malloy": "e207f27540287bb69c563bf86cb57652f208dad0afa25e7d77c796e8dc5f5a66",
+          "queries/ods_inp_patient_visit_rows.malloy": "4878fe690056e6f50448db470eca6c35d6ec735ffef223923fe9445000a9f2a0",
+          "queries/ods_operation_rec_rows.malloy": "acd28b402812d048e36554d5dfc23cb809351fe35a45a123e7c3a6b1fedbcb05",
+          "queries/ods_progress_rec_rows.malloy": "76435b44e06a47df6340d2bf2d6df75b1fc7bce3df80411588eda7ca34656d97",
+          "queries/ods_temperature_rec_rows.malloy": "583ea699cf59140b3621994f51804d9c34f6498f717c59fbcc2a844b7f5b913f",
+          "queries/ods_transferred_rec_rows.malloy": "9256004ded0c9d70ea1b3a07cc5f29d883737eb1eb7522c7e2881cf5542efb07",
+          "queries/ods_visit_check_rows.malloy": "663bd4df4e311f389f481403094aa207da23fcd2b35609af8c25a00290137e42",
+          "queries/ods_visit_diag_rows.malloy": "391f305be7a43ddb3953709c2fc1292dd0e2d152f8269c1ec40b135517a23dbe",
+          "queries/ods_visit_lab_rows.malloy": "a40653c67e833a3f42f6c3e52327000f216d2ce01c6c25529347713c7df9e965",
+          "queries/ods_visit_order_rows.malloy": "2418a532832567c490f549d12bfd58dedd2dce778a1be974f1ffdf6cc09a71a8",
+          "queries/ods_visit_pathological_rows.malloy": "e22f9cebaaf026fbdbd4fb7ec07568f4136832f3ac28a07f9a0638827fdfb510"
+        },
+        "health": {
+          "ods_admission_mr": {
+            "row_count": 290,
+            "distinct_non_null": 290,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_clinic_case_doc": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_clinic_diagnosis": {
+            "row_count": 16,
+            "distinct_non_null": 16,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_clinic_mr": {
+            "row_count": 381,
+            "distinct_non_null": 381,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_clinic_orders_detail": {
+            "row_count": 154,
+            "distinct_non_null": 154,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_clinic_orders_master": {
+            "row_count": 72,
+            "distinct_non_null": 72,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_clinic_visit": {
+            "row_count": 13,
+            "distinct_non_null": 13,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_dischged_mr": {
+            "row_count": 133,
+            "distinct_non_null": 133,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_documentcontent": {
+            "row_count": 18,
+            "distinct_non_null": 18,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_er_observe": {
+            "row_count": 18,
+            "distinct_non_null": 18,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_exam_follow_detail": {
+            "row_count": 27,
+            "distinct_non_null": 27,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_exam_follow_master": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_exam_report_detail": {
+            "row_count": 365,
+            "distinct_non_null": 365,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_exam_report_master": {
+            "row_count": 23,
+            "distinct_non_null": 23,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_gmvisit_lab": {
+            "row_count": 101,
+            "distinct_non_null": 101,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_infect_report_card": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_inp_bill": {
+            "row_count": 6304,
+            "distinct_non_null": 6304,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_inp_mr_front_sheet": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_inp_mr_front_sheet_diag": {
+            "row_count": 27,
+            "distinct_non_null": 27,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_inp_mr_front_sheet_icu": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_inp_mr_front_sheet_ope": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_inp_patient_visit": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_operation_rec": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_progress_rec": {
+            "row_count": 581,
+            "distinct_non_null": 581,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_temperature_rec": {
+            "row_count": 45,
+            "distinct_non_null": 45,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_transferred_rec": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_visit_check": {
+            "row_count": 32,
+            "distinct_non_null": 32,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_visit_diag": {
+            "row_count": 30,
+            "distinct_non_null": 30,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_visit_lab": {
+            "row_count": 1933,
+            "distinct_non_null": 1933,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_visit_order": {
+            "row_count": 1267,
+            "distinct_non_null": 1267,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_visit_pathological": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          }
+        },
+        "row_profiles": {
+          "ods_visit_lab": {
+            "rows": 1933,
+            "source_reference_unknown": 0,
+            "source_reference_null": 0,
+            "key_checks": [
+              [
+                "query_execution",
+                "passed"
+              ],
+              [
+                "row_keys",
+                "passed"
+              ],
+              [
+                "source_records.ods_visit_lab",
+                "passed"
+              ],
+              [
+                "primary_key.ods_visit_lab",
+                "passed"
+              ],
+              [
+                "primary_key.ods_admission_mr",
+                "passed"
+              ],
+              [
+                "primary_key.ods_clinic_case_doc",
+                "passed"
+              ],
+              [
+                "primary_key.ods_clinic_diagnosis",
+                "passed"
+              ],
+              [
+                "primary_key.ods_clinic_mr",
+                "passed"
+              ],
+              [
+                "primary_key.ods_clinic_orders_detail",
+                "passed"
+              ],
+              [
+                "primary_key.ods_clinic_orders_master",
+                "passed"
+              ],
+              [
+                "primary_key.ods_clinic_visit",
+                "passed"
+              ],
+              [
+                "primary_key.ods_dischged_mr",
+                "passed"
+              ],
+              [
+                "primary_key.ods_documentcontent",
+                "passed"
+              ],
+              [
+                "primary_key.ods_er_observe",
+                "passed"
+              ],
+              [
+                "primary_key.ods_exam_follow_detail",
+                "passed"
+              ],
+              [
+                "primary_key.ods_exam_follow_master",
+                "passed"
+              ],
+              [
+                "primary_key.ods_exam_report_detail",
+                "passed"
+              ],
+              [
+                "primary_key.ods_exam_report_master",
+                "passed"
+              ],
+              [
+                "primary_key.ods_gmvisit_lab",
+                "passed"
+              ],
+              [
+                "primary_key.ods_infect_report_card",
+                "passed"
+              ],
+              [
+                "primary_key.ods_inp_bill",
+                "passed"
+              ],
+              [
+                "primary_key.ods_inp_mr_front_sheet",
+                "passed"
+              ],
+              [
+                "primary_key.ods_inp_mr_front_sheet_diag",
+                "passed"
+              ],
+              [
+                "primary_key.ods_inp_mr_front_sheet_icu",
+                "passed"
+              ],
+              [
+                "primary_key.ods_inp_mr_front_sheet_ope",
+                "passed"
+              ],
+              [
+                "primary_key.ods_inp_patient_visit",
+                "passed"
+              ],
+              [
+                "primary_key.ods_operation_rec",
+                "passed"
+              ],
+              [
+                "primary_key.ods_progress_rec",
+                "passed"
+              ],
+              [
+                "primary_key.ods_temperature_rec",
+                "passed"
+              ],
+              [
+                "primary_key.ods_transferred_rec",
+                "passed"
+              ],
+              [
+                "primary_key.ods_visit_check",
+                "passed"
+              ],
+              [
+                "primary_key.ods_visit_diag",
+                "passed"
+              ],
+              [
+                "primary_key.ods_visit_order",
+                "passed"
+              ],
+              [
+                "primary_key.ods_visit_pathological",
+                "passed"
+              ]
+            ]
+          },
+          "ods_inp_bill": {
+            "rows": 6304,
+            "source_reference_unknown": 0,
+            "source_reference_null": 0,
+            "key_checks": [
+              [
+                "query_execution",
+                "passed"
+              ],
+              [
+                "row_keys",
+                "passed"
+              ],
+              [
+                "source_records.ods_inp_bill",
+                "passed"
+              ],
+              [
+                "primary_key.ods_inp_bill",
+                "passed"
+              ]
+            ]
+          },
+          "ods_clinic_visit": {
+            "rows": 13,
+            "source_reference_unknown": 0,
+            "source_reference_null": 0,
+            "key_checks": [
+              [
+                "query_execution",
+                "passed"
+              ],
+              [
+                "row_keys",
+                "passed"
+              ],
+              [
+                "source_records.ods_clinic_visit",
+                "passed"
+              ],
+              [
+                "primary_key.ods_clinic_visit",
+                "passed"
+              ]
+            ]
+          },
+          "ods_progress_rec": {
+            "rows": 581,
+            "source_reference_unknown": 0,
+            "source_reference_null": 0,
+            "key_checks": [
+              [
+                "query_execution",
+                "passed"
+              ],
+              [
+                "row_keys",
+                "passed"
+              ],
+              [
+                "source_records.ods_progress_rec",
+                "passed"
+              ],
+              [
+                "primary_key.ods_progress_rec",
+                "passed"
+              ]
+            ]
+          },
+          "ods_exam_follow_master": {
+            "rows": 9,
+            "source_reference_unknown": 0,
+            "source_reference_null": 0,
+            "key_checks": [
+              [
+                "query_execution",
+                "passed"
+              ],
+              [
+                "row_keys",
+                "passed"
+              ],
+              [
+                "source_records.ods_exam_follow_master",
+                "passed"
+              ],
+              [
+                "primary_key.ods_exam_follow_master",
+                "passed"
+              ]
+            ]
+          }
+        },
+        "profiled_output_rows": 8840,
+        "existing_query_validation": [
+          {
+            "check": "query.lab_items",
+            "status": "passed"
+          },
+          {
+            "check": "query.inpatient_stays",
+            "status": "passed"
+          },
+          {
+            "check": "query.bill_by_class",
+            "status": "passed"
+          },
+          {
+            "check": "query.condition_codes",
+            "status": "failed",
+            "message": "Malloy compilation exceeded the request time budget"
+          },
+          {
+            "check": "query.progress_records",
+            "status": "passed"
+          },
+          {
+            "check": "query.lab_rows",
+            "status": "failed",
+            "message": "Malloy compilation exceeded the request time budget"
+          }
+        ],
+        "timing_ms": {
+          "init": 704,
+          "init-repeat": 1804,
+          "context": 2595,
+          "register": 1472,
+          "capabilities": 1363,
+          "generate": 64360,
+          "profile-ods_visit_lab": 2957,
+          "profile-ods_inp_bill": 2811,
+          "profile-ods_clinic_visit": 2545,
+          "profile-ods_progress_rec": 2837,
+          "profile-ods_exam_follow_master": 2591,
+          "validate-existing-ods": 156677
+        }
+      },
+      "after": {
+        "version": "1.7.0",
+        "ade_version": "0.1.0",
+        "compiler": {
+          "backend": "official-node-compiler",
+          "execution_in_compiler": false,
+          "expected_version": "0.0.437",
+          "model_metadata": true,
+          "relationship_metadata": true,
+          "result_metadata": true,
+          "sql_compilation": true
+        },
+        "project_id": "27ec219e-c81c-4999-8e82-8789fa6d4bef",
+        "same_id_on_repeat": true,
+        "explicit_project_scoped": true,
+        "table_count": 31,
+        "total_rows": 11920,
+        "generated_query_count": 31,
+        "generated": {
+          "model.yaml": "8f48cf02c46fad7e8814582792be22d344687da0ff1ada7932196e0aafdce019",
+          "models/model.malloy": "420feb470fa62188e56c9ca197a438cd691569bac8ca793a5cdcef9b19ed77b6",
+          "queries/ods_admission_mr_rows.malloy": "4506d69b8dc520c0dfea5bcb6088b0c662bb8ba2adae0f81372ded07bd5e3502",
+          "queries/ods_clinic_case_doc_rows.malloy": "3a35ffaf9ac5ceb80dd2447b7b6a294de9a23b71e195286b34af15c52325cd1b",
+          "queries/ods_clinic_diagnosis_rows.malloy": "73458f26cbaa5fff3bd4064611dd62515051a8e7ac29a98955ee9a5e3b1a7a7a",
+          "queries/ods_clinic_mr_rows.malloy": "39fb9ed43bdc803bbd03f130b48f27676e1647fe7440c37da1a631e447976999",
+          "queries/ods_clinic_orders_detail_rows.malloy": "e096f925b7763fe56ebd4dff9aec6bdfd028b25a8064120896bc74ed841243b8",
+          "queries/ods_clinic_orders_master_rows.malloy": "8b0b3f4403e11e078555addb75037c64c3e6e18f39e226a022b88806df315773",
+          "queries/ods_clinic_visit_rows.malloy": "cf799224b967ecea2f888abdcc68d040086895f21d711ea284ca286db6fad760",
+          "queries/ods_dischged_mr_rows.malloy": "a0bffd8d4336a8665c38b1294b1debd9bf3710783102bbeed98eef6c4ba0dd61",
+          "queries/ods_documentcontent_rows.malloy": "72f67696052367e1b28ad72925843ee8f8adb22644a04ef95550d37d61944f63",
+          "queries/ods_er_observe_rows.malloy": "e34be3a05983d6c95c3c767f49a96355b3e2b6f7e77efe4c0c53f5b8a7b74c39",
+          "queries/ods_exam_follow_detail_rows.malloy": "65ff19449120a8d2cc3293779df1d1796d1a3d64513dd05e7cf33c035f10f2ef",
+          "queries/ods_exam_follow_master_rows.malloy": "7d87c5401376a944e0c829dd4058b8e3581ff3fba467e40ee30b6762ece1b727",
+          "queries/ods_exam_report_detail_rows.malloy": "5de499a83d3a12202c8086b7f1209c64437831c15dcffbbc0752652ab8275eba",
+          "queries/ods_exam_report_master_rows.malloy": "21ce68383f4406bb32fd2fd0d639312f19ef204cd046ff25f8e7db0ead56206f",
+          "queries/ods_gmvisit_lab_rows.malloy": "0d6872564627c37ef12dc9e317bb262db2b327ba2d2ddcebbbe9264570f2d582",
+          "queries/ods_infect_report_card_rows.malloy": "bfcb70f6a59b86202708bc804ef78a2a55999f83c388910eba0960f74104909a",
+          "queries/ods_inp_bill_rows.malloy": "c3091cc1107574f3a030b8640348c846e5b0af5f0196de5fe7227bd1967f5b9b",
+          "queries/ods_inp_mr_front_sheet_diag_rows.malloy": "52d08096e946a66a94fb29fee5ba74fa42edbc88a51b0f5033c0bb9540c209af",
+          "queries/ods_inp_mr_front_sheet_icu_rows.malloy": "8dd0ca95a2bca6024d2617ba8b65d16e16e153c28d953583a5e7cbc1c09c14e3",
+          "queries/ods_inp_mr_front_sheet_ope_rows.malloy": "04729facc35f3798085a9821afa1440b41129fe5e47cf9e040ee1a19274d2e92",
+          "queries/ods_inp_mr_front_sheet_rows.malloy": "e207f27540287bb69c563bf86cb57652f208dad0afa25e7d77c796e8dc5f5a66",
+          "queries/ods_inp_patient_visit_rows.malloy": "4878fe690056e6f50448db470eca6c35d6ec735ffef223923fe9445000a9f2a0",
+          "queries/ods_operation_rec_rows.malloy": "acd28b402812d048e36554d5dfc23cb809351fe35a45a123e7c3a6b1fedbcb05",
+          "queries/ods_progress_rec_rows.malloy": "76435b44e06a47df6340d2bf2d6df75b1fc7bce3df80411588eda7ca34656d97",
+          "queries/ods_temperature_rec_rows.malloy": "583ea699cf59140b3621994f51804d9c34f6498f717c59fbcc2a844b7f5b913f",
+          "queries/ods_transferred_rec_rows.malloy": "9256004ded0c9d70ea1b3a07cc5f29d883737eb1eb7522c7e2881cf5542efb07",
+          "queries/ods_visit_check_rows.malloy": "663bd4df4e311f389f481403094aa207da23fcd2b35609af8c25a00290137e42",
+          "queries/ods_visit_diag_rows.malloy": "391f305be7a43ddb3953709c2fc1292dd0e2d152f8269c1ec40b135517a23dbe",
+          "queries/ods_visit_lab_rows.malloy": "a40653c67e833a3f42f6c3e52327000f216d2ce01c6c25529347713c7df9e965",
+          "queries/ods_visit_order_rows.malloy": "2418a532832567c490f549d12bfd58dedd2dce778a1be974f1ffdf6cc09a71a8",
+          "queries/ods_visit_pathological_rows.malloy": "e22f9cebaaf026fbdbd4fb7ec07568f4136832f3ac28a07f9a0638827fdfb510"
+        },
+        "health": {
+          "ods_admission_mr": {
+            "row_count": 290,
+            "distinct_non_null": 290,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_clinic_case_doc": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_clinic_diagnosis": {
+            "row_count": 16,
+            "distinct_non_null": 16,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_clinic_mr": {
+            "row_count": 381,
+            "distinct_non_null": 381,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_clinic_orders_detail": {
+            "row_count": 154,
+            "distinct_non_null": 154,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_clinic_orders_master": {
+            "row_count": 72,
+            "distinct_non_null": 72,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_clinic_visit": {
+            "row_count": 13,
+            "distinct_non_null": 13,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_dischged_mr": {
+            "row_count": 133,
+            "distinct_non_null": 133,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_documentcontent": {
+            "row_count": 18,
+            "distinct_non_null": 18,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_er_observe": {
+            "row_count": 18,
+            "distinct_non_null": 18,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_exam_follow_detail": {
+            "row_count": 27,
+            "distinct_non_null": 27,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_exam_follow_master": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_exam_report_detail": {
+            "row_count": 365,
+            "distinct_non_null": 365,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_exam_report_master": {
+            "row_count": 23,
+            "distinct_non_null": 23,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_gmvisit_lab": {
+            "row_count": 101,
+            "distinct_non_null": 101,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_infect_report_card": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_inp_bill": {
+            "row_count": 6304,
+            "distinct_non_null": 6304,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_inp_mr_front_sheet": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_inp_mr_front_sheet_diag": {
+            "row_count": 27,
+            "distinct_non_null": 27,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_inp_mr_front_sheet_icu": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_inp_mr_front_sheet_ope": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_inp_patient_visit": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_operation_rec": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_progress_rec": {
+            "row_count": 581,
+            "distinct_non_null": 581,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_temperature_rec": {
+            "row_count": 45,
+            "distinct_non_null": 45,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_transferred_rec": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_visit_check": {
+            "row_count": 32,
+            "distinct_non_null": 32,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_visit_diag": {
+            "row_count": 30,
+            "distinct_non_null": 30,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_visit_lab": {
+            "row_count": 1933,
+            "distinct_non_null": 1933,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_visit_order": {
+            "row_count": 1267,
+            "distinct_non_null": 1267,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          },
+          "ods_visit_pathological": {
+            "row_count": 9,
+            "distinct_non_null": 9,
+            "duplicate_rows": 0,
+            "missing_rows": 0,
+            "status": "passed"
+          }
+        },
+        "row_profiles": {
+          "ods_visit_lab": {
+            "rows": 1933,
+            "source_reference_unknown": 0,
+            "source_reference_null": 0,
+            "key_checks": [
+              [
+                "query_execution",
+                "passed"
+              ],
+              [
+                "row_keys",
+                "passed"
+              ],
+              [
+                "source_records.ods_visit_lab",
+                "passed"
+              ],
+              [
+                "primary_key.ods_visit_lab",
+                "passed"
+              ],
+              [
+                "primary_key.ods_admission_mr",
+                "passed"
+              ],
+              [
+                "primary_key.ods_clinic_case_doc",
+                "passed"
+              ],
+              [
+                "primary_key.ods_clinic_diagnosis",
+                "passed"
+              ],
+              [
+                "primary_key.ods_clinic_mr",
+                "passed"
+              ],
+              [
+                "primary_key.ods_clinic_orders_detail",
+                "passed"
+              ],
+              [
+                "primary_key.ods_clinic_orders_master",
+                "passed"
+              ],
+              [
+                "primary_key.ods_clinic_visit",
+                "passed"
+              ],
+              [
+                "primary_key.ods_dischged_mr",
+                "passed"
+              ],
+              [
+                "primary_key.ods_documentcontent",
+                "passed"
+              ],
+              [
+                "primary_key.ods_er_observe",
+                "passed"
+              ],
+              [
+                "primary_key.ods_exam_follow_detail",
+                "passed"
+              ],
+              [
+                "primary_key.ods_exam_follow_master",
+                "passed"
+              ],
+              [
+                "primary_key.ods_exam_report_detail",
+                "passed"
+              ],
+              [
+                "primary_key.ods_exam_report_master",
+                "passed"
+              ],
+              [
+                "primary_key.ods_gmvisit_lab",
+                "passed"
+              ],
+              [
+                "primary_key.ods_infect_report_card",
+                "passed"
+              ],
+              [
+                "primary_key.ods_inp_bill",
+                "passed"
+              ],
+              [
+                "primary_key.ods_inp_mr_front_sheet",
+                "passed"
+              ],
+              [
+                "primary_key.ods_inp_mr_front_sheet_diag",
+                "passed"
+              ],
+              [
+                "primary_key.ods_inp_mr_front_sheet_icu",
+                "passed"
+              ],
+              [
+                "primary_key.ods_inp_mr_front_sheet_ope",
+                "passed"
+              ],
+              [
+                "primary_key.ods_inp_patient_visit",
+                "passed"
+              ],
+              [
+                "primary_key.ods_operation_rec",
+                "passed"
+              ],
+              [
+                "primary_key.ods_progress_rec",
+                "passed"
+              ],
+              [
+                "primary_key.ods_temperature_rec",
+                "passed"
+              ],
+              [
+                "primary_key.ods_transferred_rec",
+                "passed"
+              ],
+              [
+                "primary_key.ods_visit_check",
+                "passed"
+              ],
+              [
+                "primary_key.ods_visit_diag",
+                "passed"
+              ],
+              [
+                "primary_key.ods_visit_order",
+                "passed"
+              ],
+              [
+                "primary_key.ods_visit_pathological",
+                "passed"
+              ]
+            ]
+          },
+          "ods_inp_bill": {
+            "rows": 6304,
+            "source_reference_unknown": 0,
+            "source_reference_null": 0,
+            "key_checks": [
+              [
+                "query_execution",
+                "passed"
+              ],
+              [
+                "row_keys",
+                "passed"
+              ],
+              [
+                "source_records.ods_inp_bill",
+                "passed"
+              ],
+              [
+                "primary_key.ods_inp_bill",
+                "passed"
+              ]
+            ]
+          },
+          "ods_clinic_visit": {
+            "rows": 13,
+            "source_reference_unknown": 0,
+            "source_reference_null": 0,
+            "key_checks": [
+              [
+                "query_execution",
+                "passed"
+              ],
+              [
+                "row_keys",
+                "passed"
+              ],
+              [
+                "source_records.ods_clinic_visit",
+                "passed"
+              ],
+              [
+                "primary_key.ods_clinic_visit",
+                "passed"
+              ]
+            ]
+          },
+          "ods_progress_rec": {
+            "rows": 581,
+            "source_reference_unknown": 0,
+            "source_reference_null": 0,
+            "key_checks": [
+              [
+                "query_execution",
+                "passed"
+              ],
+              [
+                "row_keys",
+                "passed"
+              ],
+              [
+                "source_records.ods_progress_rec",
+                "passed"
+              ],
+              [
+                "primary_key.ods_progress_rec",
+                "passed"
+              ]
+            ]
+          },
+          "ods_exam_follow_master": {
+            "rows": 9,
+            "source_reference_unknown": 0,
+            "source_reference_null": 0,
+            "key_checks": [
+              [
+                "query_execution",
+                "passed"
+              ],
+              [
+                "row_keys",
+                "passed"
+              ],
+              [
+                "source_records.ods_exam_follow_master",
+                "passed"
+              ],
+              [
+                "primary_key.ods_exam_follow_master",
+                "passed"
+              ]
+            ]
+          }
+        },
+        "profiled_output_rows": 8840,
+        "existing_query_validation": [
+          {
+            "check": "query.lab_items",
+            "status": "passed"
+          },
+          {
+            "check": "query.inpatient_stays",
+            "status": "passed"
+          },
+          {
+            "check": "query.bill_by_class",
+            "status": "passed"
+          },
+          {
+            "check": "query.condition_codes",
+            "status": "passed"
+          },
+          {
+            "check": "query.progress_records",
+            "status": "passed"
+          },
+          {
+            "check": "query.lab_rows",
+            "status": "passed"
+          }
+        ],
+        "timing_ms": {
+          "init": 537,
+          "init-repeat": 511,
+          "context": 337,
+          "register": 243,
+          "capabilities": 261,
+          "generate": 42317,
+          "profile-ods_visit_lab": 1696,
+          "profile-ods_inp_bill": 1154,
+          "profile-ods_clinic_visit": 1093,
+          "profile-ods_progress_rec": 1136,
+          "profile-ods_exam_follow_master": 1101,
+          "validate-existing-ods": 55260
+        }
+      }
+    },
+    "ods_billing": {
+      "query": "ods.bill_by_class",
+      "raw_reconciliation": "Python Decimal per class over Parquet, tolerance <0.005 versus ADE floating representation",
+      "results": [
+        {
+          "version": "1.3.0",
+          "elapsed_ms": 10113,
+          "rows": 6304,
+          "groups": 13,
+          "costs": 258449.61,
+          "correct": true
+        },
+        {
+          "version": "1.7.0",
+          "elapsed_ms": 12232,
+          "rows": 6304,
+          "groups": 13,
+          "costs": 258449.61,
+          "correct": true
+        }
+      ]
+    },
+    "ods_existing_query_retest": {
+      "pass": true,
+      "timeout_seconds": 75,
+      "memory_limit_mb": 512,
+      "results": {
+        "1.3.0": {
+          "condition_codes": {
+            "exit": 0,
+            "elapsed_ms": 10084,
+            "ok": true,
+            "rows": 18,
+            "complete_row_contract": false,
+            "checks": [
+              [
+                "query_execution",
+                "passed"
+              ],
+              [
+                "primary_key.ods_visit_diag",
+                "passed"
+              ]
+            ]
+          },
+          "lab_rows": {
+            "exit": 0,
+            "elapsed_ms": 10184,
+            "ok": true,
+            "rows": 20,
+            "complete_row_contract": true,
+            "checks": [
+              [
+                "query_execution",
+                "passed"
+              ],
+              [
+                "row_keys",
+                "passed"
+              ],
+              [
+                "source_records.ods_visit_lab",
+                "passed"
+              ]
+            ]
+          }
+        },
+        "1.7.0": {
+          "condition_codes": {
+            "exit": 0,
+            "elapsed_ms": 11735,
+            "ok": true,
+            "rows": 18,
+            "complete_row_contract": false,
+            "checks": [
+              [
+                "query_execution",
+                "passed"
+              ],
+              [
+                "primary_key.ods_visit_diag",
+                "passed"
+              ]
+            ]
+          },
+          "lab_rows": {
+            "exit": 0,
+            "elapsed_ms": 9693,
+            "ok": true,
+            "rows": 20,
+            "complete_row_contract": true,
+            "checks": [
+              [
+                "query_execution",
+                "passed"
+              ],
+              [
+                "row_keys",
+                "passed"
+              ],
+              [
+                "source_records.ods_visit_lab",
+                "passed"
+              ]
+            ]
+          }
+        }
+      }
+    },
+    "structured_extraction": {
+      "pi_versions": {
+        "before": "1.3.0",
+        "after": "1.7.0"
+      },
+      "mode": "ADE v2 managed draft, deterministic code, full development test",
+      "source": "Demo-verify read-only 31 Parquet ODS sources",
+      "matching_full_result_and_plan_pairs": 31,
+      "contract": "All source rows and columns preserved, including nulls and integer lineage row numbers; preserve raw line breaks. Five leading-underscore provenance fields exported without the leading underscore.",
+      "negative_control": {
+        "before": {
+          "version": "1.3.0",
+          "run_id": "72ac159b98754a83b565fe98342c14a9",
+          "state": "validation_failed",
+          "invalid_cells": 3,
+          "invalid_codes": [
+            "EVIDENCE_VALUE_MISMATCH"
+          ],
+          "result_accepted": false,
+          "code_execution_attempts": 1,
+          "llm_call_attempts": 0
+        },
+        "after": {
+          "version": "1.7.0",
+          "run_id": "e8024039d3844aa0b938da461817dede",
+          "state": "validation_failed",
+          "invalid_cells": 3,
+          "invalid_codes": [
+            "EVIDENCE_VALUE_MISMATCH"
+          ],
+          "result_accepted": false,
+          "code_execution_attempts": 1,
+          "llm_call_attempts": 0
+        }
+      },
+      "totals": {
+        "before": {
+          "ambiguous": 0,
+          "error": 0,
+          "extracted": 302938,
+          "invalid": 0,
+          "not_found": 99038,
+          "tables_passed": 31,
+          "rows": 11920,
+          "columns": 1317,
+          "cells": 401976,
+          "failure_cells": 0,
+          "code_execution_attempts": 116,
+          "llm_call_attempts": 0,
+          "sample_reviewed_tables": 4
+        },
+        "after": {
+          "ambiguous": 0,
+          "error": 0,
+          "extracted": 302938,
+          "invalid": 0,
+          "not_found": 99038,
+          "tables_passed": 31,
+          "rows": 11920,
+          "columns": 1317,
+          "cells": 401976,
+          "failure_cells": 0,
+          "code_execution_attempts": 116,
+          "llm_call_attempts": 0,
+          "sample_reviewed_tables": 4
+        }
+      },
+      "full_latency_ms": {
+        "before": {
+          "median": 4178,
+          "min": 3230,
+          "max": 56855
+        },
+        "after": {
+          "median": 4050,
+          "min": 3287,
+          "max": 58474
+        }
+      },
+      "timing_limit": "Sixty-two mixed-size CLI invocations; three concurrent tables alternating version order, filesystem/compiler caches uncontrolled. Functional evidence only; latency is descriptive.",
+      "scope_limit": "No publication, production run, remote model, semantic clinical accuracy, or hosted-provider benchmark. Benchmark output verified locally without disclosing patient rows.",
+      "tables": {
+        "ods_admission_mr": {
+          "source_file_sha256": "864f0dce44a438a0ad8a443280f1f765417d15ac3d424afbb1b489515f4a3717",
+          "result_keyed_digest": "f60c1139efd5252a6ed5cfaf07d2a08c1c7795ed0b94bd1290caecafee86cb10",
+          "plan_hash": "6e4574c61806d40b07f0950217222c675338731089a850f4d203cc7cfef27156",
+          "rows": 290,
+          "columns": 25,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 7092,
+            "invalid": 0,
+            "not_found": 158
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "d8c9c52eb0c04204b915c37dc67b6a78",
+            "code_execution_attempts": 3,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 5539,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "8730298296184dd18ac76ac719fc354a",
+            "code_execution_attempts": 3,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 5646,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_clinic_case_doc": {
+          "source_file_sha256": "6f1d2f2111ec36a0d7536e049c9ff15c99a65f425c916f57bb9815fa51aa4a3b",
+          "result_keyed_digest": "381998d0e0d693a698dd2c7296414319b4ddea646456230e907999f93e92df7c",
+          "plan_hash": "58bce2d935fa0b19cfcc4f93eced4fbaaddae4d36a9c6cde78d7437683717b0e",
+          "rows": 9,
+          "columns": 22,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 156,
+            "invalid": 0,
+            "not_found": 42
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "c7d083721b8944b1a9e617ffa125dc98",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3230,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "2b3e6a57a918495c8dfce7a04a33c599",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3635,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_clinic_diagnosis": {
+          "source_file_sha256": "0f79fcb11724d250bc60e480651af25f664761099a618192388bb1dee031a2d3",
+          "result_keyed_digest": "a7db00ab3463358ae0940583f3a6a8536aaa8e849171bc09ff1a5972f4bf63af",
+          "plan_hash": "f6a2eddaf1ee0aa8140e0e515e813829de7140bf75e028e3454a2f354a4a27d8",
+          "rows": 16,
+          "columns": 26,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 399,
+            "invalid": 0,
+            "not_found": 17
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "94b0e6b05dd74bc4b9bd034fcf94e786",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3615,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "e3bb1f964adf452a822510f199539e47",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3287,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_clinic_mr": {
+          "source_file_sha256": "e381f618438f52dc37fcc27201869511086197383e357fc493a91f992bb3e7fb",
+          "result_keyed_digest": "41224645d43bfbad132974e1d78dd7bf65951037aa18c3952251caf7956a7316",
+          "plan_hash": "e2e8b98d1dc16d8c6289a02ea9d654fd3665c4956866b085c43e0327382f9955",
+          "rows": 381,
+          "columns": 21,
+          "sample_evidence_checked": true,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 6456,
+            "invalid": 0,
+            "not_found": 1545
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "511f08e21b5f4ef998789f9931d8d118",
+            "code_execution_attempts": 3,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 4750,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true,
+            "sample_run_id": "b351052bc1ff49d2be52512026601dde"
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "68bd502ef10947a5a1c666d9a83e0f4d",
+            "code_execution_attempts": 3,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 5873,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true,
+            "sample_run_id": "6886d85e2b88467a8838698ccab4ac88"
+          }
+        },
+        "ods_clinic_orders_detail": {
+          "source_file_sha256": "d716aa4b45416d754b0be2ff29666cb1289b5829085ccaa18a7a2d1ecbdda08b",
+          "result_keyed_digest": "0f81f6945639c6c47e0fd181d83db4d22d18c934453250f4066886ad225dd584",
+          "plan_hash": "0bbc881bf23dd76ceb3988e3f5ffbdd292ab69633648dd6f25476efca6d597da",
+          "rows": 154,
+          "columns": 35,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 3881,
+            "invalid": 0,
+            "not_found": 1509
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "4801b13122394fadb6654eab85f3233e",
+            "code_execution_attempts": 2,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 4471,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "5a5548b2380640cfa757efe558bfa3ef",
+            "code_execution_attempts": 2,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 4362,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_clinic_orders_master": {
+          "source_file_sha256": "bdb94565a6471926328448ba55df26aba0dfa8e387ca7f89c14f786531b38c9e",
+          "result_keyed_digest": "5ccea55d2ebef15bfcd3cfee53c6f8174427b7f56bb910ec8cf4df629070949d",
+          "plan_hash": "4badb9b5d28eb9a4677ccdcf5db903c3e74727717ca36b4c6c78db37fb4c1d2d",
+          "rows": 72,
+          "columns": 30,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 1296,
+            "invalid": 0,
+            "not_found": 864
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "9cb9cabc69fc488b8f9346dee0fafda7",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3939,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "ac3ced4bcbbb4ae69deab953a0ad4c00",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 4050,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_clinic_visit": {
+          "source_file_sha256": "7d7885184071c33acaa03cca7e2329838397574afd620cc1cf492482ddd84862",
+          "result_keyed_digest": "6891a49ae2b08537ee619e6be7dd6d2634a8d4e8695684065330071780376adc",
+          "plan_hash": "bbcc047d700d4f59f6b8d9fd39853555a2a01631316083036bd1f50c98ea0ed9",
+          "rows": 13,
+          "columns": 32,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 344,
+            "invalid": 0,
+            "not_found": 72
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "e44788b5444142c0bdfe47e0430d8d5f",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3818,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "2b4262c8910b4ec684b5bdd6ac578766",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3625,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_dischged_mr": {
+          "source_file_sha256": "a88a9c3f25638ccc9a7ae38a0b303eb1a31c688f320dfa41c6ed9145764a4dc9",
+          "result_keyed_digest": "d534549d14a975b7ad2da378853a9c5d5961d46a7bc422c4aa158a78ad843890",
+          "plan_hash": "1bf1048b79da6119a729c53ba1797fc873db3a3d55313ef34c5aef72247850de",
+          "rows": 133,
+          "columns": 25,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 3220,
+            "invalid": 0,
+            "not_found": 105
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "3621b4e5804d48eebf4c64e0aa8892c4",
+            "code_execution_attempts": 2,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 5393,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "703da540bf9e478594088410308c4ef0",
+            "code_execution_attempts": 2,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 4169,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_documentcontent": {
+          "source_file_sha256": "0d07dcfee9117bec630a721eb259e76cad8cb07051a659fc3654254520156fd4",
+          "result_keyed_digest": "230e24b8c9186563711ace80fbb90bb9973d39047a113cc341eabb284f986ec7",
+          "plan_hash": "b8a38c6646f9695ac7583f68843deacb2c386d9a1a5707961cbf75b31cd75841",
+          "rows": 18,
+          "columns": 22,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 306,
+            "invalid": 0,
+            "not_found": 90
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "f82e760d71d84c9e9055cdd7accb6688",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3497,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "8638c18ac98149199320df2a125ca362",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3703,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_er_observe": {
+          "source_file_sha256": "bd0242005c961cef47548b7c0a747a6104805ada5323757175796f5b7da66c39",
+          "result_keyed_digest": "edf7ff0333d766a078e1442627f56899b1941c6ffe4ba13dc7a9b18a02694862",
+          "plan_hash": "95e75980e4932c08d46696943a2af815c36980cbad17d71a6d2b03b26f96d7a9",
+          "rows": 18,
+          "columns": 28,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 336,
+            "invalid": 0,
+            "not_found": 168
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "db0adc499b9744e5be938fc378aae25b",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 4178,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "99d48d4849d34ec1b8994df73995776b",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3723,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_exam_follow_detail": {
+          "source_file_sha256": "9792394df5967ea539bec2f4f0e58e7cccbf70a2f1c518fcbcadcbe70a6e2785",
+          "result_keyed_digest": "986034b7281b33e1bf3d341ebbd1f0b237bc73b0ee6828670dc5e6b3411c9219",
+          "plan_hash": "94dafda21c9b391fee200c58a97fbf1dab920d89a817302d973e7b75610bb5f3",
+          "rows": 27,
+          "columns": 15,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 351,
+            "invalid": 0,
+            "not_found": 54
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "2e7a63d2d32e4cccb09bc0c3be2014e8",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 4685,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "3004fb0a2fb6465ead8a7c79986637ae",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3699,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_exam_follow_master": {
+          "source_file_sha256": "48aa0530671a3531a123686cb7beb9fe113ca47835f957bb45e101f7ab9c6a4a",
+          "result_keyed_digest": "86891bb5c6f706df70b9c8c9981e12190997cf7361c37b591f2b3f390204a075",
+          "plan_hash": "0488d05975d6c5458b62f10df98024a1701900235482c90dc6740e05dc415b73",
+          "rows": 9,
+          "columns": 15,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 135,
+            "invalid": 0,
+            "not_found": 0
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "94e093cabddc475cb86a5bb613b2f0bd",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3346,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "5e0a886476354b71b6d15c7e962d0fa4",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 4265,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_exam_report_detail": {
+          "source_file_sha256": "598f2f270224343c96693b169fa6700fc3568be2749c81a25f39ecbdc922ac82",
+          "result_keyed_digest": "3d90ce047841da97714d1d0eb4e3b2631b23863c3da2c380189fa7c2d65e8f4c",
+          "plan_hash": "2ef744256178c636121de44d07ecb8e92018231d79c3a85fb262c86de04dc34b",
+          "rows": 365,
+          "columns": 65,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 8566,
+            "invalid": 0,
+            "not_found": 15159
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "8ae8601e598b47aabf713b9a494b89bb",
+            "code_execution_attempts": 3,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 8057,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "ab0b17a33cd147eea2a9c5f15fff306e",
+            "code_execution_attempts": 3,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 7301,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_exam_report_master": {
+          "source_file_sha256": "d0612cf3765a15eb2236884a79b252040bc6bef8592b9ef179e83a8af0340a56",
+          "result_keyed_digest": "b81b0b84cea42ad6d540678d509c18214b038d2f8895a99227c3b548999eae6a",
+          "plan_hash": "e0ee503f8b2e4970d46a78c1b9ce4b1e73d69c98e4c8c6d1b9b4355803053154",
+          "rows": 23,
+          "columns": 51,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 705,
+            "invalid": 0,
+            "not_found": 468
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "0a2e0c4049054358917b0a12c7b125e6",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3664,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "8b8639a7a905411a829c36e947fbdf3d",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 4086,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_gmvisit_lab": {
+          "source_file_sha256": "9e0b63c34e00715f7bd37b57792b64fb2b07b3c874b87afa39d6dd65971906ad",
+          "result_keyed_digest": "9ce92266d54302250ddebd036e77fc0d8bfc7517455dd3b6b48373488dc0d072",
+          "plan_hash": "af22482cfa47c6604e6b7e887a7368635fa1770cccfb9332265915ee248047c8",
+          "rows": 101,
+          "columns": 45,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 3585,
+            "invalid": 0,
+            "not_found": 960
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "58c9012aadbc480ea7b37f5efc69ea69",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 4663,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "c58099d5205d4e479ee8cb6140d77acc",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 4311,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_infect_report_card": {
+          "source_file_sha256": "edcde1ecb653e316bd7b39b42d4a40594c35531e9a63e0f5a16a8b1bcb883817",
+          "result_keyed_digest": "23af3debd772dd3ae5c17ca7dadb7a49aa3087fab592e9d2b848bcd3fa33a61e",
+          "plan_hash": "46abf8cffcf45a1ba38099dbe4cf93eb665cc65a9638cca2f620938d76cf1a13",
+          "rows": 9,
+          "columns": 83,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 321,
+            "invalid": 0,
+            "not_found": 426
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "179f688435594ee58af3eaebeaaca349",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3617,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "a08474cdc99d41baa6b76dd3990425ec",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3385,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_inp_bill": {
+          "source_file_sha256": "c23723bf80e83d86380dbbef880fe3280c4785079110d0c6e8c7de095e879973",
+          "result_keyed_digest": "b5fbe4e92974a1c43f03f16e6c04be3edb94cf85eedbd4c422b143e0f1a55b38",
+          "plan_hash": "b6996dfcda4e8d301a03a9ce2a7d8b64fce233cad18f2b25504d5a4eafab84c1",
+          "rows": 6304,
+          "columns": 24,
+          "sample_evidence_checked": true,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 134387,
+            "invalid": 0,
+            "not_found": 16909
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "05a6b5db5ae5405b959afbbe40d66524",
+            "code_execution_attempts": 50,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 56855,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true,
+            "sample_run_id": "89fbe9773e414daaa3f348bbc28fa604"
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "7103fceb0ccf4a1bb93b9e6accc2831e",
+            "code_execution_attempts": 50,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 58474,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true,
+            "sample_run_id": "460b3d1e96704680adb918c8e416e0af"
+          }
+        },
+        "ods_inp_mr_front_sheet": {
+          "source_file_sha256": "17ae6398f5d1d03cbdde5fb11e6418486f0610d1a9d91b9bb3411dafdf8c5fd5",
+          "result_keyed_digest": "dfdcca680ca2d907d07b99348d68918f8b970cdfd38e9d49d19eabb9c5db4b03",
+          "plan_hash": "a0b0044745e379fdf76d45e43b4240f93f3f82f51ea9b16a7a023c0b29b35720",
+          "rows": 9,
+          "columns": 222,
+          "sample_evidence_checked": true,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 1083,
+            "invalid": 0,
+            "not_found": 915
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "1b747a2de8bb40548b717fee97f01651",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 6613,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true,
+            "sample_run_id": "c7fb542d2fc84d61a5c281916e944c8f"
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "02553f13b06746a0ad60a0961284f325",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 6106,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true,
+            "sample_run_id": "d97284e0c36a486aafb0ebe9888269a6"
+          }
+        },
+        "ods_inp_mr_front_sheet_diag": {
+          "source_file_sha256": "1dd2ec7f0b3a0a6ae48700208f2a386de982fc2da338a0e410dede2832e64b7e",
+          "result_keyed_digest": "00f0debc67453fabf9592549068a3af00c15ebdf905e4e8790c30560094fef04",
+          "plan_hash": "50bf22c5276ce6041881e78545f410921763c1f36ab574dc7d64b7021c06de7d",
+          "rows": 27,
+          "columns": 27,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 567,
+            "invalid": 0,
+            "not_found": 162
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "de1ea3d585d34f61a6290f3af16a7e6f",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3870,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "37cedf6d247949918ef5f4c012c0e7f8",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3963,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_inp_mr_front_sheet_icu": {
+          "source_file_sha256": "a98de6f1198b00935ca7600c6b0d28ba77af46e6d0488be17715725a54c21a40",
+          "result_keyed_digest": "34733877a91ac3c5580a8f5a94be4e61788053ba700f5b19b81cded99ad73547",
+          "plan_hash": "a7e91bfe12d003455e80967a14490b6a932aaf69c967b51ab4c9e6f8bd95939f",
+          "rows": 9,
+          "columns": 21,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 135,
+            "invalid": 0,
+            "not_found": 54
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "5271312caa8c4c92bf9a1535f2b942e4",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3705,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "d5c7c32e20a84f598ea9432aeae12039",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3755,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_inp_mr_front_sheet_ope": {
+          "source_file_sha256": "947297f83f49678a907332fddcf7f1d32f3fb4dad9fe04da7814c2f147bde5c0",
+          "result_keyed_digest": "658415467371bbc90743e9d397e062c4300e12c1f030b0f08c82ee826d7e6826",
+          "plan_hash": "0a8bb2f8f25e3d709b72a11373f0bcb9c7207759aab230bf71261d006447b3aa",
+          "rows": 9,
+          "columns": 41,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 180,
+            "invalid": 0,
+            "not_found": 189
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "06614c2e7a8347bca331c8d5380e4141",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 4313,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "f2061956661b4d4ea87ad3dedd0e61e2",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3801,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_inp_patient_visit": {
+          "source_file_sha256": "a827d5c025465ca38e7d24ff5db2b7f38b678c0272ee3dbe9453dfbc78f709a2",
+          "result_keyed_digest": "5b93f6b125f907c5cba6e65e3b1af60b236a15b7ba966c23b19a9176ed130144",
+          "plan_hash": "357e0b3c6ec35758ef9cbab25172f34172fa19e653802d5cf1cc281345bf4b2e",
+          "rows": 9,
+          "columns": 45,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 296,
+            "invalid": 0,
+            "not_found": 109
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "a102c8c40a654b32a29ce62dbe34ad6c",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3689,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "c0fbf8aabe924663bb62744d7a82106d",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 4493,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_operation_rec": {
+          "source_file_sha256": "d0e00953eb7d7ac85062d25a14c911d4d8c7011f3462ce979e274ff97d34e1da",
+          "result_keyed_digest": "60c62559f0ad9c08afda222a6a2648c1102555726fe3d76324ff64c0207719e1",
+          "plan_hash": "64d201852424487099275296ed3f61d355761abde8ab9a8549fc3145bb0d71a8",
+          "rows": 9,
+          "columns": 40,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 222,
+            "invalid": 0,
+            "not_found": 138
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "7976566444c3471194aab3e98917d2f2",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3811,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "5c73a8cdcac1404cb84e2b3ae354a7f7",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3703,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_progress_rec": {
+          "source_file_sha256": "d093d06ddca5951b095f9c115917cc87c1b48a499503383a451fbdd69ae4883e",
+          "result_keyed_digest": "f56ffce1030e0553b2a1623659c1e1cd07280aebc23444891ea90ecade021067",
+          "plan_hash": "0fd68066198a7f798a9bab90e9ad216b5ff3ddba7aadbd279cc333e7ca1ee334",
+          "rows": 581,
+          "columns": 28,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 10588,
+            "invalid": 0,
+            "not_found": 5680
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "8fc608a2608343838e0e510910541252",
+            "code_execution_attempts": 5,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 7802,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "5b3326937f4f4e2183ffb5d6687c82a8",
+            "code_execution_attempts": 5,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 8424,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_temperature_rec": {
+          "source_file_sha256": "41bf761f0109dd8eb6a6f4e502ff8b5abf5b5e6b91139c4487f9ab89758667a2",
+          "result_keyed_digest": "0e17bd672c3a7057dda8d74af756411e0a0590e4c410ea4d562f8da3c4cf1da2",
+          "plan_hash": "e6ce0af4327b3a2f3180a53066fcff5d5e41ce6678f2939b1c819ba01e9ff1d7",
+          "rows": 45,
+          "columns": 24,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 885,
+            "invalid": 0,
+            "not_found": 195
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "1fc2d7af0a9a46e186ce19ef24174536",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3523,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "3c5546ca36134146a7c6d6c246a50493",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3520,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_transferred_rec": {
+          "source_file_sha256": "c18e575a767935c383e6a0796c8040235c9a7fc1ce70c8b3362de6f7932d7e88",
+          "result_keyed_digest": "efbd414b743d711b1b85367275eed62f268efc1f6e9a3f6e3685d1d0a28dd7f5",
+          "plan_hash": "1ad0e90ee390c750f1cc7a93b23fe8ce9d1963e1e20468ec155530a3ed8bc205",
+          "rows": 9,
+          "columns": 29,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 156,
+            "invalid": 0,
+            "not_found": 105
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "bb382639c9b748d4b6742d293608b2cc",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3609,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "c333ce6ead4a473681fed3e0c0a7bef5",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3481,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_visit_check": {
+          "source_file_sha256": "968b4ee853c4acd2ca995281aff3e6e34590605087991f209b8f1148924c32ad",
+          "result_keyed_digest": "9f3b9e812dfea49e1628400e04d05adf9cc9085f89b9faf5cc1e022f2dec5c11",
+          "plan_hash": "0d3ad055c01417297456915d731a9cf249cac98eeba65ddd75496144b6fe3602",
+          "rows": 32,
+          "columns": 78,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 1187,
+            "invalid": 0,
+            "not_found": 1309
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "bd9c5429802d452c92aad5ef45a1a599",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 4256,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "587e70699a0b423d86bf13f11d9850a5",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 4288,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_visit_diag": {
+          "source_file_sha256": "01687f7a0e2b07ba3a8d0678789c8ad6f154cf047087b9517a4b465794b7f952",
+          "result_keyed_digest": "c58ab4135cb83f063518e0f7a24bce9d0fe764838ab2e74c49c0cc9ae2cae37f",
+          "plan_hash": "ad05dc378722c7a8ffb0f97f26279cb6fd4bc517f07d4e69aef5d79ff74454a5",
+          "rows": 30,
+          "columns": 27,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 702,
+            "invalid": 0,
+            "not_found": 108
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "a60a44732f3b44fe8e0d35a694609cc6",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 5237,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "72d11020d88d4b89b796e5c1cff928e1",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3652,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_visit_lab": {
+          "source_file_sha256": "aee3fb3bad35ba8932ffa32932682a92b4b69e0fb7556d604fd593129bdfb7ac",
+          "result_keyed_digest": "61162169c6f16e5aac62bd4ce289745f1a2d363f5c9372249b93c60ff4708df7",
+          "plan_hash": "3bb3ec97380d453b49b75ee2857be0abc743a4a3af77ff63227d674413b62494",
+          "rows": 1933,
+          "columns": 50,
+          "sample_evidence_checked": true,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 74926,
+            "invalid": 0,
+            "not_found": 21724
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "1f1602ec4b8040668159fa809491d210",
+            "code_execution_attempts": 16,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 37178,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true,
+            "sample_run_id": "2841374324a34a9bb64eef73a491863c"
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "4755c0f03f08449e9aa40e1ec3eb4f8e",
+            "code_execution_attempts": 16,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 21952,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true,
+            "sample_run_id": "99d31cb72d194a9a8db86f166cb6b326"
+          }
+        },
+        "ods_visit_order": {
+          "source_file_sha256": "5c146d765134e8c1c36debd30a2be0957d867b90674296e50c0296415c66fe7d",
+          "result_keyed_digest": "b60318f11260df9d9741039e8a6de97ee7f3e21271cb1e17a04d971d0959bdb3",
+          "plan_hash": "02cce55baf67056ab7b823d9443d0c450bd18934624723f94bc18c10f67552fa",
+          "rows": 1267,
+          "columns": 55,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 40175,
+            "invalid": 0,
+            "not_found": 29510
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "fabc9682df754127b7ed8711cf0c033b",
+            "code_execution_attempts": 10,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 21107,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "e02df43c5f1447678406defff7852540",
+            "code_execution_attempts": 10,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 24645,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        },
+        "ods_visit_pathological": {
+          "source_file_sha256": "0265afc7b093efd88e4c861381645a6c9ebc04836ae8059c22482b53f8fd1f66",
+          "result_keyed_digest": "1870b91eb979a8b2022ca24f8a25ab9ddb8d12eed31b3f50b3e9a226651bf0a2",
+          "plan_hash": "8de15af3fa4ca51743508db68bfbf082253a91ea491673cb023a81b0b3322bd3",
+          "rows": 9,
+          "columns": 66,
+          "sample_evidence_checked": false,
+          "cell_status_counts": {
+            "ambiguous": 0,
+            "error": 0,
+            "extracted": 300,
+            "invalid": 0,
+            "not_found": 294
+          },
+          "before": {
+            "state": "succeeded",
+            "run_id": "438cce2173d34e9cb6dd286e1abed01e",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3673,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          },
+          "after": {
+            "state": "succeeded",
+            "run_id": "950ce1289a604e45a15bbe8d69aaaf5c",
+            "code_execution_attempts": 1,
+            "llm_call_attempts": 0,
+            "full_latency_ms": 3737,
+            "source_fingerprint_match": true,
+            "physical_arrow_types_match": true
+          }
+        }
+      }
+    },
+    "text_extraction_kady_session": {
+      "passed": true,
+      "ade_version": "0.1.0",
+      "before": {
+        "version": "1.3.0",
+        "elapsedMs": 267963,
+        "httpStatus": 200,
+        "historyStatus": 200,
+        "historyContainsAssistant": true,
+        "sawBootstrap": true,
+        "frameCounts": {
+          "run_start": 1,
+          "context_usage": 8,
+          "agent_start": 1,
+          "turn_start": 6,
+          "message_start": 13,
+          "message_end": 13,
+          "text_delta": 6,
+          "tool_start": 5,
+          "tool_update": 10,
+          "tool_end": 5,
+          "turn_end": 6,
+          "summary_candidate": 1,
+          "agent_end": 1,
+          "cost": 1,
+          "done": 1
+        },
+        "captures": [
+          {
+            "name": "bootstrap",
+            "hasSuccess": true,
+            "errored": false
+          },
+          {
+            "name": "progress_markers_sample",
+            "hasSuccess": true,
+            "errored": false
+          },
+          {
+            "name": "progress_markers_full",
+            "hasSuccess": true,
+            "errored": false
+          },
+          {
+            "name": "admission_markers_sample",
+            "hasSuccess": true,
+            "errored": false
+          },
+          {
+            "name": "admission_markers_full",
+            "hasSuccess": true,
+            "errored": false
+          }
+        ],
+        "project_initialized": true,
+        "command_prefix_explicit_project": true,
+        "cases": {
+          "progress_markers": {
+            "input_rows": 581,
+            "input_check": "4fb855cd18b45cffb894bf8649f86eebf0c5af9e0afbd216526f0987b61688a7",
+            "sample": {
+              "rows": 3,
+              "cells": 9,
+              "statuses": {
+                "source_key.extracted": 3,
+                "text_chars.extracted": 3,
+                "first_marker.not_found": 3
+              },
+              "code_batches": 1,
+              "plan_hash": "55aad8bdb339f25cb385da7a6037e901a014471f5b172b4c40fafa364e7a48f3",
+              "run_id": "c1d9218b37ed413698a5d98f299f44ed",
+              "canonical_value_hash": "d6c5d82ce0db6c68e8957970de94b30a0a792a34dba1c714cdd32c655474c7fe"
+            },
+            "full": {
+              "rows": 581,
+              "cells": 1743,
+              "statuses": {
+                "source_key.extracted": 581,
+                "text_chars.extracted": 492,
+                "first_marker.not_found": 560,
+                "text_chars.not_found": 89,
+                "first_marker.extracted": 21
+              },
+              "code_batches": 37,
+              "plan_hash": "55aad8bdb339f25cb385da7a6037e901a014471f5b172b4c40fafa364e7a48f3",
+              "run_id": "37143b69cbac4b1f96a7bf0a51406aae",
+              "canonical_value_hash": "498273bed6864581db93ca88f94f438d3dc424d52b2fac37507b76c1ee885bae"
+            },
+            "review_rows_with_source_ref": 3
+          },
+          "admission_markers": {
+            "input_rows": 290,
+            "input_check": "6e391a09fd8df75011174f37f79568fcb2129c03636087075cd37738420a889c",
+            "sample": {
+              "rows": 3,
+              "cells": 9,
+              "statuses": {
+                "source_key.extracted": 3,
+                "text_chars.extracted": 3,
+                "first_marker.not_found": 3
+              },
+              "code_batches": 1,
+              "plan_hash": "0814ece90bcc3385e770a66abad22677af907f9bff77eafbac33f8237a85a76b",
+              "run_id": "0231d1ab14bf4044806746f08b2b72e3",
+              "canonical_value_hash": "b67d22015640f120d8dcf47a817df6bd8124d7843436403c1f4e0bf2843ae555"
+            },
+            "full": {
+              "rows": 290,
+              "cells": 870,
+              "statuses": {
+                "source_key.extracted": 290,
+                "text_chars.extracted": 274,
+                "first_marker.not_found": 278,
+                "text_chars.not_found": 16,
+                "first_marker.extracted": 12
+              },
+              "code_batches": 19,
+              "plan_hash": "0814ece90bcc3385e770a66abad22677af907f9bff77eafbac33f8237a85a76b",
+              "run_id": "13f73a81bc964fd5b599e15ec565b847",
+              "canonical_value_hash": "c15cb38d7dce9467c4b24680d7a5a6d3046888222e6c411337bd1d014fc2c7f9"
+            },
+            "review_rows_with_source_ref": 3
+          }
+        }
+      },
+      "after": {
+        "version": "1.7.0",
+        "elapsedMs": 266408,
+        "httpStatus": 200,
+        "historyStatus": 200,
+        "historyContainsAssistant": true,
+        "sawBootstrap": true,
+        "frameCounts": {
+          "run_start": 1,
+          "context_usage": 8,
+          "agent_start": 1,
+          "turn_start": 6,
+          "message_start": 13,
+          "message_end": 13,
+          "text_delta": 6,
+          "tool_start": 5,
+          "tool_update": 10,
+          "tool_end": 5,
+          "turn_end": 6,
+          "summary_candidate": 1,
+          "agent_end": 1,
+          "cost": 1,
+          "done": 1
+        },
+        "captures": [
+          {
+            "name": "bootstrap",
+            "hasSuccess": true,
+            "errored": false
+          },
+          {
+            "name": "progress_markers_sample",
+            "hasSuccess": true,
+            "errored": false
+          },
+          {
+            "name": "progress_markers_full",
+            "hasSuccess": true,
+            "errored": false
+          },
+          {
+            "name": "admission_markers_sample",
+            "hasSuccess": true,
+            "errored": false
+          },
+          {
+            "name": "admission_markers_full",
+            "hasSuccess": true,
+            "errored": false
+          }
+        ],
+        "project_initialized": true,
+        "command_prefix_explicit_project": true,
+        "cases": {
+          "progress_markers": {
+            "input_rows": 581,
+            "input_check": "55fda39cf1b831baaab25b08cc1c207004ea7da4cc651ea586d7c19489efff19",
+            "sample": {
+              "rows": 3,
+              "cells": 9,
+              "statuses": {
+                "source_key.extracted": 3,
+                "text_chars.extracted": 3,
+                "first_marker.not_found": 3
+              },
+              "code_batches": 1,
+              "plan_hash": "55aad8bdb339f25cb385da7a6037e901a014471f5b172b4c40fafa364e7a48f3",
+              "run_id": "e5bcb63c6a0044099b975212def8cc64",
+              "canonical_value_hash": "7a697e4f66078e3390f835b583dbb21eef8358915a85780f65db91633738b5df"
+            },
+            "full": {
+              "rows": 581,
+              "cells": 1743,
+              "statuses": {
+                "source_key.extracted": 581,
+                "text_chars.extracted": 492,
+                "first_marker.not_found": 560,
+                "text_chars.not_found": 89,
+                "first_marker.extracted": 21
+              },
+              "code_batches": 37,
+              "plan_hash": "55aad8bdb339f25cb385da7a6037e901a014471f5b172b4c40fafa364e7a48f3",
+              "run_id": "7667ee5b7a5545a89534a5ebabf120aa",
+              "canonical_value_hash": "498273bed6864581db93ca88f94f438d3dc424d52b2fac37507b76c1ee885bae"
+            },
+            "review_rows_with_source_ref": 3
+          },
+          "admission_markers": {
+            "input_rows": 290,
+            "input_check": "e5fd59d8bb36d1fef789517f271c07ac302b78a82b75923d2ce0be816f6c0d9b",
+            "sample": {
+              "rows": 3,
+              "cells": 9,
+              "statuses": {
+                "source_key.extracted": 3,
+                "text_chars.extracted": 3,
+                "first_marker.not_found": 3
+              },
+              "code_batches": 1,
+              "plan_hash": "0814ece90bcc3385e770a66abad22677af907f9bff77eafbac33f8237a85a76b",
+              "run_id": "332d1efabf90485a8b4bf3b70c77b967",
+              "canonical_value_hash": "93f61bbfd1d50fdc7a0d9c1492b0fa322da35fa92caca38d0e4197007a6dd55c"
+            },
+            "full": {
+              "rows": 290,
+              "cells": 870,
+              "statuses": {
+                "source_key.extracted": 290,
+                "text_chars.extracted": 274,
+                "first_marker.not_found": 278,
+                "text_chars.not_found": 16,
+                "first_marker.extracted": 12
+              },
+              "code_batches": 19,
+              "plan_hash": "0814ece90bcc3385e770a66abad22677af907f9bff77eafbac33f8237a85a76b",
+              "run_id": "5f091379d10d4c90b7e0a09d79d59f61",
+              "canonical_value_hash": "c15cb38d7dce9467c4b24680d7a5a6d3046888222e6c411337bd1d014fc2c7f9"
+            },
+            "review_rows_with_source_ref": 3
+          }
+        }
+      },
+      "comparison": {
+        "progress_markers": {
+          "full_values_statuses_quote_offsets_equal": true,
+          "same_sample": false,
+          "same_plan_hash": true
+        },
+        "admission_markers": {
+          "full_values_statuses_quote_offsets_equal": true,
+          "same_sample": false,
+          "same_plan_hash": true
+        }
+      }
+    },
+    "fixed_key_sample": {
+      "pass": true,
+      "selection": "same explicit source keys",
+      "same_canonical_result": true,
+      "rows": 3,
+      "runs": [
+        "f0430c46e7724c2e87f43864f2d5e542",
+        "26d3e13cdaa74a3388877cc214507085"
+      ],
+      "digest": "6f009e413fb8f8cdacb6502fc9310d03d80ba768a4eeffb31d8e881b42f7ab88"
+    },
+    "synthetic_llm_protocol": {
+      "pass": true,
+      "data": "synthetic-only",
+      "endpoint": "loopback mock",
+      "summaries": [
+        {
+          "version": "1.3.0",
+          "rows": 3,
+          "attempts": 1,
+          "quote_cells": 2,
+          "not_found_cells": 1,
+          "review_ok": true,
+          "run_id": "cd9dacfc1dcb4f64b29f5ba058123b82"
+        },
+        {
+          "version": "1.7.0",
+          "rows": 3,
+          "attempts": 1,
+          "quote_cells": 2,
+          "not_found_cells": 1,
+          "review_ok": true,
+          "run_id": "71696db0d2f44cbdb5353c152b52e88a"
+        }
+      ],
+      "calls": [
+        {
+          "mode": "1.3.0",
+          "rows": 3,
+          "responseFormat": "json_schema"
+        },
+        {
+          "mode": "1.7.0",
+          "rows": 3,
+          "responseFormat": "json_schema"
+        }
+      ]
+    },
+    "existing_dw": {
+      "scope": "Pre-existing DW logical views. Real ADE CLI via the installed versions of Pi built-in bash; no model inference.",
+      "adeVersion": "0.1.0",
+      "bothAbsoluteProjectContextsVerified": true,
+      "allResultsMatch": true,
+      "previewSchemasMatch": [
+        "visit_stays",
+        "upgrade_cost_reconcile",
+        "lab_numeric_by_item",
+        "lab_result_rows"
+      ],
+      "originalFingerprintUnchanged": true,
+      "caseOutputs": {
+        "visits": {
+          "rows": 9,
+          "digest": "b78ce8930d6af9e198d856198522b87ca384894491a3d74c1e44f248cac1bb58",
+          "truncated": false
+        },
+        "billing": {
+          "rows": 6304,
+          "amount": "258449.61"
+        },
+        "labAggregate": {
+          "rows": 15,
+          "digest": "914bae4156c94585f5429520109ed976a2fb966b4315e49f35db4f9dccc26889",
+          "calciumResultRows": 26,
+          "calciumNumericRows": 19
+        },
+        "labPreview": {
+          "rows": 5,
+          "digest": "8210df2a533b884b2b48028920a2442518ca435edb3acfe9c4e44a6b68a06416",
+          "truncated": true
+        },
+        "labQueryProfile": {
+          "ok": true,
+          "queryOk": true,
+          "rows": 20,
+          "completeContractCheck": true,
+          "checks": [
+            {
+              "checkId": "query_execution",
+              "status": "passed"
+            },
+            {
+              "checkId": "row_keys",
+              "status": "passed"
+            },
+            {
+              "checkId": "source_records.ods_visit_lab",
+              "status": "passed"
+            }
+          ]
+        },
+        "modelProfile": {
+          "ok": false,
+          "queryOk": true,
+          "rows": 20,
+          "completeContractCheck": true,
+          "unsupported": [
+            "relationship.dw_patient_domain.visits",
+            "relationship.dw_patient_domain.conditions",
+            "relationship.dw_patient_domain.home_pages",
+            "relationship.dw_visit_domain.labs",
+            "relationship.dw_visit_domain.costs",
+            "relationship.dw_visit_domain.advices",
+            "relationship.dw_visit_domain.conditions",
+            "relationship.dw_visit_domain.home_page"
+          ]
+        }
+      },
+      "independentSourceOracle": {
+        "odsParquetCount": 31,
+        "unitGroups": 1,
+        "billing": {
+          "rowCount": 6304,
+          "numericCount": 6304,
+          "exactTotal": "258449.61"
+        },
+        "visits": 9,
+        "calcium": [
+          {
+            "rowCount": 26,
+            "numericNonNullRows": 26,
+            "distinctNumericValues": 19
+          }
+        ],
+        "inputFingerprint": "d28592e7549d7ec269bc3abc754e584b8cca3a22f4e558d89d5bbf9850376986"
+      },
+      "timings": {
+        "1.3.0": [
+          {
+            "name": "init",
+            "ms": 534,
+            "exitCode": 0
+          },
+          {
+            "name": "context",
+            "ms": 603,
+            "exitCode": 0
+          },
+          {
+            "name": "visit_stays",
+            "ms": 43251,
+            "exitCode": 0
+          },
+          {
+            "name": "upgrade_cost_reconcile",
+            "ms": 40081,
+            "exitCode": 0
+          },
+          {
+            "name": "lab_numeric_by_item",
+            "ms": 40732,
+            "exitCode": 0
+          },
+          {
+            "name": "lab_result_rows",
+            "ms": 19245,
+            "exitCode": 0
+          },
+          {
+            "name": "lab_query_profile",
+            "ms": 23165,
+            "exitCode": 0
+          },
+          {
+            "name": "lab_model_profile",
+            "ms": 23995,
+            "exitCode": 1
+          }
+        ],
+        "1.7.0": [
+          {
+            "name": "init",
+            "ms": 580,
+            "exitCode": 0
+          },
+          {
+            "name": "context",
+            "ms": 529,
+            "exitCode": 0
+          },
+          {
+            "name": "visit_stays",
+            "ms": 43214,
+            "exitCode": 0
+          },
+          {
+            "name": "upgrade_cost_reconcile",
+            "ms": 40242,
+            "exitCode": 0
+          },
+          {
+            "name": "lab_numeric_by_item",
+            "ms": 40520,
+            "exitCode": 0
+          },
+          {
+            "name": "lab_result_rows",
+            "ms": 19273,
+            "exitCode": 0
+          },
+          {
+            "name": "lab_query_profile",
+            "ms": 20006,
+            "exitCode": 0
+          },
+          {
+            "name": "lab_model_profile",
+            "ms": 26500,
+            "exitCode": 1
+          }
+        ]
+      },
+      "timingInterpretation": "One observation each, with overlapping workloads; no causal speedup inferred."
+    }
+  }
+}

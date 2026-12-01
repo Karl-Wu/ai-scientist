@@ -10,6 +10,18 @@ const direct = new Agent();
 let localMeter;
 const childOwners = new Map();
 export function setHostMeter(handler) { localMeter = handler; }
+
+/** Keep Pi cache warming inside Kady's accounting boundary without saving a
+ * different preference to the global agent directory.
+ * @param {import('@earendil-works/pi-coding-agent').SettingsManager} settingsManager
+ * @param {'streaming' | 'off'} maximumMode
+ */
+export function limitCacheWarmingMode(settingsManager, maximumMode) {
+  const configuredMode = settingsManager.getCacheWarmingMode.bind(settingsManager);
+  settingsManager.getCacheWarmingMode = () =>
+    maximumMode === 'off' || configuredMode() === 'off' ? 'off' : 'streaming';
+}
+
 function projectOwner(cwd) {
   for (let dir = path.resolve(cwd);;) {
     if (path.basename(dir) === 'sandbox') {
@@ -81,6 +93,9 @@ export function attachChildSession(session, launch, runtime) {
   childOwners.set(session.sessionId, owner);
   const dispose = session.dispose.bind(session);
   session.dispose = () => { childOwners.delete(session.sessionId); return dispose(); };
+  // Pi's cache warmer calls the runtime directly, outside the meter around
+  // agent.streamFunction. Normal prompt caching remains available.
+  limitCacheWarmingMode(session.settingsManager, 'off');
   session.agent.streamFunction = meteredStream(session.agent.streamFunction.bind(session.agent), owner, model => runtime.isUsingOAuth(model.provider));
 }
 export function watchdogStream(ctx, base) {
