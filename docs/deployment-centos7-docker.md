@@ -328,6 +328,8 @@ http://10.201.0.117:31300/auth/logout-complete
 
 随后访问 `http://10.201.0.117:31300`，完成真实 Workbench 登录、项目空间和退出验收。当前浏览器控制不可用，未冒充用户执行登录；首次成功回调会创建该用户的 Agent，需要继续检查其调度、证书、PVC、HTTPS 健康和项目列表。
 
+**首次真实登录的 Provider 修复：** 用户完成 Workbench 授权后，回调返回 `agent_provisioning_failed`。已创建该用户私有 Service、两个身份 Secret 和 20Gi PVC（Bound），但 StatefulSet 和 Agent Pod 尚未创建，也未登记路由。用 Gateway ServiceAccount 对同类 StatefulSet 做 `dryRun=All` 后确认错误：K8s StatefulSet 的 `updateStrategy` 不支持 `Recreate`，只接受 `RollingUpdate` 或 `OnDelete`。改为 `OnDelete`；升级需先等待旧 Pod 删除，再由 StatefulSet 创建新 Pod，避免新旧 Agent 同时写用户状态。Gateway/Web Deployment 的 `Recreate` 是合法配置，不受此问题影响。保留现有用户 PVC 和 Secret，不删除数据；需构建包含此修正的 Gateway 镜像后重试登录。
+
 ## 当前待办
 
 - [x] 步骤 2：独立 PostgreSQL 容器与数据卷。

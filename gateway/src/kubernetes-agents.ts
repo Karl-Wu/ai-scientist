@@ -143,7 +143,7 @@ function resources(agentId: string, userId: string, config: KubernetesAgentConfi
       spec: { type: "ClusterIP", selector: { "kady.example.com/instance": agentId }, ports: [{ name: "https", port: 8000, targetPort: "https" }] } },
     { apiVersion: "apps/v1", kind: "StatefulSet", metadata: { name: agentId, namespace: config.namespace, labels: ownerLabels },
       spec: {
-        replicas: 1, serviceName: agentId, podManagementPolicy: "OrderedReady", updateStrategy: { type: "Recreate" },
+        replicas: 1, serviceName: agentId, podManagementPolicy: "OrderedReady", updateStrategy: { type: "OnDelete" },
         selector: { matchLabels: { "app.kubernetes.io/name": "kady-agent", "kady.example.com/instance": agentId } },
         template: {
           metadata: { labels: ownerLabels },

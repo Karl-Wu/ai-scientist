@@ -33,7 +33,7 @@ spec:
   replicas: 1
   serviceName: ${AGENT_ID}
   podManagementPolicy: OrderedReady
-  updateStrategy: { type: Recreate }
+  updateStrategy: { type: OnDelete }
   selector:
     matchLabels: { app.kubernetes.io/name: kady-agent, kady.example.com/instance: ${AGENT_ID} }
   template:

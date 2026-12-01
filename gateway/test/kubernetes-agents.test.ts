@@ -67,7 +67,7 @@ test("a first sign-in creates one private Agent with persistent storage and sign
   const environment = spec?.template?.spec?.containers?.[0]?.env;
   assert.equal(environment?.find((entry) => entry.name === "KADY_ALLOWED_HOSTS")?.value, `${agentId},${agentId}.kady-agents.svc`);
   assert.equal(environment?.find((entry) => entry.name === "KADY_HOST")?.value, "0.0.0.0");
-  assert.equal(spec?.updateStrategy?.type, "Recreate");
+  assert.equal(spec?.updateStrategy?.type, "OnDelete");
   assert.equal(registrations.get(userId)?.endpoint.toString(), `https://${agentId}.kady-agents.svc:8000/`);
   assert.equal(posts.find((item) => item.kind === "PersistentVolumeClaim")?.metadata.name, `${agentId}-data`);
   const secret = posts.find((item) => item.kind === "Secret" && item.metadata.name === `${agentId}-tls`);
