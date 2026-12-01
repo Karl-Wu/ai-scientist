@@ -30,6 +30,10 @@ export class SessionService {
     this.workbench = workbench;
   }
 
+  get publicOriginValue(): string {
+    return this.publicOrigin;
+  }
+
   setLoginTargetProvider(provider?: () => Promise<string>) {
     this.loginTargetProvider = provider;
   }

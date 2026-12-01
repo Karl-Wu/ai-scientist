@@ -10,6 +10,7 @@
     "dev": "node --watch src/index.ts",
     "db:migrate": "node src/migrate.ts",
     "agent:register": "node src/register-agent.ts",
+    "dev:managed": "node src/managed-local.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.ts",
     "test:integration": "node --test test/*.integration.test.ts"
@@ -24,6 +25,8 @@
   "devDependencies": {
     "@types/node": "22.19.20",
     "@types/pg": "8.20.0",
+    "@types/selfsigned": "^2.0.4",
+    "selfsigned": "^5.5.0",
     "typescript": "5.9.3"
   }
 }

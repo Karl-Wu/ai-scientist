@@ -45,11 +45,18 @@ export class OidcService {
   private readonly publicOrigin: string;
   private readonly database: OidcDatabase;
   private readonly sessions: SessionService;
-  constructor(settings: OidcSettings, publicOrigin: string, database: OidcDatabase, sessions: SessionService) {
+  private onAuthenticated?: (userId: string) => Promise<void>;
+  constructor(settings: OidcSettings, publicOrigin: string, database: OidcDatabase, sessions: SessionService,
+    onAuthenticated?: (userId: string) => Promise<void>) {
     this.settings = settings;
     this.publicOrigin = publicOrigin;
     this.database = database;
     this.sessions = sessions;
+    this.onAuthenticated = onAuthenticated;
+  }
+
+  setAuthenticatedHandler(handler?: (userId: string) => Promise<void>) {
+    this.onAuthenticated = handler;
   }
 
   private discover() {
@@ -133,6 +140,14 @@ export class OidcService {
       const userInfo = await client.fetchUserInfo(await this.discover(), tokens.access_token, claims.sub);
       const userId = await findOrCreateUser(this.database, claims.iss, claims.sub,
         displayProfile({ ...claims, ...userInfo }));
+      if (this.onAuthenticated) {
+        try {
+          await this.onAuthenticated(userId);
+        } catch (error) {
+          request.log.warn({ err: error }, "Local Agent provisioning failed");
+          return reply.code(503).send({ error: "agent_provisioning_failed" });
+        }
+      }
       await this.sessions.create(reply, userId);
       reply.header("Cache-Control", "no-store");
       return reply.redirect(transaction.return_to);

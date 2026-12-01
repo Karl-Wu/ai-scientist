@@ -199,6 +199,9 @@ export function apiFetch(
   if (!headers.has("X-Project-Id")) {
     headers.set("X-Project-Id", projectId?.trim() || getActiveProjectId());
   }
+  if (API_BASE === "/api/kady" && isApiUrl(url) && !["GET", "HEAD", "OPTIONS"].includes((init.method ?? "GET").toUpperCase())) {
+    headers.set("X-Kady-CSRF", "1");
+  }
   // Only our backend gets the access token, never an absolute third-party URL.
   if (isApiUrl(url)) withApiTokenHeader(headers);
   return fetch(url, { ...init, headers }).then((res) => {
@@ -227,6 +230,10 @@ export async function openProjectFolder(id: string): Promise<void> {
 
 export async function listProjects(): Promise<Project[]> {
   const res = await apiFetch("/projects");
+  if (res.status === 404) {
+    const body = await res.json().catch(() => ({})) as { error?: string };
+    if (body.error === "agent_not_registered") throw new Error("Your private Agent has not been provisioned. Please contact an administrator.");
+  }
   if (!res.ok) throw new Error(`listProjects ${res.status}`);
   return (await res.json()) as Project[];
 }

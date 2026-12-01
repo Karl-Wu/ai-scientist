@@ -20,10 +20,15 @@
  * The browser presents it as `X-Kady-Token` on fetches, and as a `kady_token`
  * query parameter on URLs it cannot attach headers to (`<img>`, downloads,
  * pdf.js). The query form is redacted from request logs.
+ *
+ * In Gateway-managed mode this token is accepted only for an explicit set of
+ * child-process callback routes over loopback. It never replaces the signed
+ * Gateway token on ordinary API routes.
  */
 import crypto from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { isExposedBind } from "./cors.ts";
+import { gatewayAuthSettings } from "./gateway-auth.ts";
 
 export const AUTH_HEADER = "x-kady-token";
 export const AUTH_QUERY_PARAM = "kady_token";
@@ -39,6 +44,7 @@ function envFlag(name: string): boolean | undefined {
 
 /** Whether this process should demand a token at all. */
 export function authRequired(): boolean {
+  if (gatewayAuthSettings()) return false;
   const explicit = envFlag("KADY_REQUIRE_AUTH");
   if (explicit !== undefined) return explicit;
   if (process.env.KADY_AUTH_TOKEN?.trim()) return true;
@@ -77,7 +83,12 @@ function safeEqual(a: string, b: string): boolean {
   return ab.length === bb.length && crypto.timingSafeEqual(ab, bb);
 }
 
-function presentedToken(req: FastifyRequest): string | undefined {
+export function authTokenMatches(req: FastifyRequest, token: string): boolean {
+  const presented = presentedToken(req);
+  return Boolean(presented && safeEqual(presented, token));
+}
+
+export function presentedToken(req: FastifyRequest): string | undefined {
   const header = req.headers[AUTH_HEADER];
   if (typeof header === "string" && header) return header;
   const authz = req.headers.authorization;
@@ -95,6 +106,7 @@ export function redactAuthFromUrl(url: string): string {
 }
 
 export function registerAuth(app: FastifyInstance): void {
+  if (gatewayAuthSettings()) return;
   app.addHook("onRequest", (req: FastifyRequest, reply: FastifyReply, done) => {
     const token = ensureAuthToken();
     // Preflights carry no custom headers by design; the actual request is
@@ -103,8 +115,7 @@ export function registerAuth(app: FastifyInstance): void {
       done();
       return;
     }
-    const presented = presentedToken(req);
-    if (presented && safeEqual(presented, token)) {
+    if (authTokenMatches(req, token)) {
       done();
       return;
     }

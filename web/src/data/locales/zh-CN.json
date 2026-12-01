@@ -55,6 +55,7 @@
   "Project name": "项目名称",
   "Needs attention": "需要关注",
   "Projects could not be loaded": "无法加载项目",
+  "Your private Agent has not been provisioned. Please contact an administrator.": "您的专属 Agent 尚未分配，请联系管理员完成部署。",
   "Loading projects…": "正在加载项目…",
   "Try again": "重试",
   "Archived": "已归档",

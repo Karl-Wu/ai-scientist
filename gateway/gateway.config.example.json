@@ -4,6 +4,13 @@
   "host": "0.0.0.0",
   "port": 8080,
   "publicOrigin": "https://agent.example.com",
+  "localUserId": "optional-legacy-localUserId-only-for-preserving-the-previous-single-user-data-directory",
+  "localStateRoot": "tmp/gateway-agents",
+  "agentToken": {
+    "issuer": "agent-gateway",
+    "signingKey": "replace-with-a-P-256-private-JWK-string-kept-only-on-Gateway",
+    "publicKeys": "replace-with-the-public-JWKS-string-shared-with-Agents"
+  },
   "oidc": {
     "issuer": "https://idp.example.com",
     "clientId": "replace-with-client-id",

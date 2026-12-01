@@ -21,6 +21,11 @@ const repoRoot = path.resolve(here, "..", "..");
 applyEnvFile(path.join(repoRoot, ".env"));
 applyEnvFile(path.join(repoRoot, "kady_agent", ".env"));
 applyEnvFile(path.join(repoRoot, "server", ".env"));
+if (process.env.KADY_ENV_FILE?.trim()) {
+  const managedEnv = path.resolve(repoRoot, process.env.KADY_ENV_FILE.trim());
+  applyEnvFile(managedEnv, { override: true });
+  process.env.KADY_ENV_FILE = managedEnv;
+}
 
 // Keep Kady's Pi credentials/settings separate from the user's standalone Pi
 // CLI by default. The same environment variable is inherited by pi-subagents'

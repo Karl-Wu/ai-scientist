@@ -35,7 +35,7 @@ export class AgentRegistry {
       throw new RegistryError("invalid_user_id", 400, "User ID is invalid");
     }
     const endpoint = parseEndpoint(input.endpoint, input.provider);
-    const deploymentRef = input.provider === "kubernetes" ? validateKubernetesRef(input.deploymentRef) : {};
+    const deploymentRef = input.provider === "kubernetes" ? validateKubernetesRef(input.deploymentRef) : { endpoint: endpoint.toString() };
     const db = await this.database.connect();
     try {
       await db.query("BEGIN");
@@ -78,16 +78,29 @@ export class AgentRegistry {
   }
 
   async resolve(userId: string) {
-    const result = await this.database.query<{ agent_id: string; provider: string; endpoint: string }>(`
-      SELECT a.agent_id, i.provider, i.endpoint FROM agent_assignments a
+    const result = await this.database.query<{ agent_id: string; provider: "kubernetes" | "local"; deployment_ref: Record<string, unknown> }>(`
+      SELECT a.agent_id, i.provider, i.deployment_ref FROM agent_assignments a
       JOIN agent_instances i ON i.id = a.agent_id
       JOIN users u ON u.id = a.user_id
       WHERE a.user_id = $1 AND a.deleted_at IS NULL AND i.deleted_at IS NULL
         AND u.deleted_at IS NULL AND u.disabled_at IS NULL`, [userId]);
     if (!result.rows[0]) throw new RegistryError("agent_not_registered", 404, "No Agent is assigned to this user");
     const agent = result.rows[0];
-    const endpoint = parseEndpoint(agent.endpoint, agent.provider);
+    const endpoint = agent.provider === "local" && typeof agent.deployment_ref.endpoint === "string"
+      ? parseEndpoint(agent.deployment_ref.endpoint, agent.provider)
+      : endpointForDeployment(agent.provider, agent.deployment_ref);
     return { agentId: agent.agent_id, userId, endpoint };
+  }
+
+  async localRegistrations() {
+    const result = await this.database.query<{ agent_id: string; user_id: string; deployment_ref: Record<string, unknown> }>(`
+      SELECT a.agent_id, a.user_id, i.deployment_ref FROM agent_assignments a
+      JOIN agent_instances i ON i.id = a.agent_id
+      JOIN users u ON u.id = a.user_id
+      WHERE i.provider = 'local' AND a.deleted_at IS NULL AND i.deleted_at IS NULL
+        AND u.deleted_at IS NULL AND u.disabled_at IS NULL`);
+    return result.rows.map((agent) => ({ agentId: agent.agent_id, userId: agent.user_id,
+      endpoint: endpointForDeployment("local", agent.deployment_ref) }));
   }
 
   async readiness(userId: string) {

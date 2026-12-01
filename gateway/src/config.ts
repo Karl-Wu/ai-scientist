@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { generateKeyPairSync, randomUUID } from "node:crypto";
 
 interface ConfigFile {
   databaseUrl?: unknown;
@@ -8,6 +9,10 @@ interface ConfigFile {
   port?: unknown;
   publicOrigin?: unknown;
   oidc?: unknown;
+  agentToken?: unknown;
+  agentCaFile?: unknown;
+  localUserId?: unknown;
+  localStateRoot?: unknown;
 }
 
 function optionalUrl(value: unknown, name: string, allowHttp = false) {
@@ -79,5 +84,32 @@ export function readConfig(env: NodeJS.ProcessEnv, readFile: (path: string) => s
   } else if (env.NODE_ENV === "production") {
     throw new Error("oidc is required in production");
   }
-  return { database: { kind: "postgres" as const, url: databaseUrl, schema: databaseSchema }, port, host: host.trim(), publicOrigin, oidc, workbench };
+  let agentToken: { issuer: string; signingKey: string; publicKeys: string } | undefined;
+  if (file.agentToken !== undefined) {
+    if (!file.agentToken || Array.isArray(file.agentToken) || typeof file.agentToken !== "object") throw new Error("agentToken must be an object");
+    const input = file.agentToken as Record<string, unknown>;
+    const issuer = typeof input.issuer === "string" && input.issuer.trim() ? input.issuer.trim() : "agent-gateway";
+    const signingKey = typeof input.signingKey === "string" && input.signingKey.trim() ? input.signingKey.trim() : "";
+    const publicKeys = typeof input.publicKeys === "string" && input.publicKeys.trim() ? input.publicKeys.trim() : "";
+    if (!publicKeys) throw new Error("agentToken.publicKeys must contain a public JWKS for every Agent");
+    if (!signingKey) {
+      if (env.NODE_ENV === "production") throw new Error("agentToken.signingKey is required in production");
+      const generated = generateKeyPairSync("ec", { namedCurve: "P-256" });
+      const privateJwk = generated.privateKey.export({ format: "jwk" });
+      const publicJwk = generated.publicKey.export({ format: "jwk" });
+      const kid = randomUUID();
+      agentToken = { issuer, signingKey: JSON.stringify({ ...privateJwk, kid, alg: "ES256" }), publicKeys: JSON.stringify({ keys: [{ ...publicJwk, kid, alg: "ES256", use: "sig" }] }) };
+    } else {
+      agentToken = { issuer, signingKey, publicKeys };
+    }
+  }
+  if (file.agentCaFile !== undefined && (typeof file.agentCaFile !== "string" || !file.agentCaFile.trim())) throw new Error("agentCaFile must be a non-empty path");
+  const localUserId = env.KADY_LOCAL_USER_ID?.trim() || file.localUserId;
+  if (localUserId !== undefined && (typeof localUserId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(localUserId))) {
+    throw new Error("localUserId must be the internal user UUID returned by /auth/me");
+  }
+  const localStateRoot = env.KADY_LOCAL_STATE_ROOT?.trim() || file.localStateRoot || resolve("tmp/gateway-agents");
+  if (typeof localStateRoot !== "string" || !localStateRoot.trim()) throw new Error("localStateRoot must be a non-empty directory");
+  return { database: { kind: "postgres" as const, url: databaseUrl, schema: databaseSchema }, port, host: host.trim(), publicOrigin, oidc, workbench, agentToken,
+    agentCaFile: typeof file.agentCaFile === "string" ? file.agentCaFile.trim() : undefined, localUserId, localStateRoot };
 }

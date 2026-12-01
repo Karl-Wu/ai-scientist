@@ -1,11 +1,13 @@
 import Fastify from "fastify";
 import cookie from "@fastify/cookie";
+import { MAX_PROXY_REQUEST_BYTES, registerAgentProxy } from "./proxy.ts";
 import type { OidcService } from "./oidc.ts";
 import type { SessionService } from "./sessions.ts";
 import { RegistryError, type AgentRegistry } from "./registry.ts";
+import type { AgentProxy } from "./proxy.ts";
 
-export function buildGateway(checkDatabase: () => Promise<void>, oidc?: OidcService, sessions?: SessionService, registry?: AgentRegistry) {
-  const app = Fastify();
+export function buildGateway(checkDatabase: () => Promise<void>, oidc?: OidcService, sessions?: SessionService, registry?: AgentRegistry, proxy?: AgentProxy) {
+  const app = Fastify({ bodyLimit: MAX_PROXY_REQUEST_BYTES });
   void app.register(cookie);
   app.get("/livez", async () => ({ status: "alive" }));
   app.get("/readyz", async (_request, reply) => {
@@ -43,5 +45,6 @@ export function buildGateway(checkDatabase: () => Promise<void>, oidc?: OidcServ
       });
     }
   }
+  if (proxy && sessions && registry) registerAgentProxy(app, proxy);
   return app;
 }

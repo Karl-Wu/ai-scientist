@@ -168,6 +168,11 @@ describe("projects.ts", () => {
       await expect(projectsModule.listProjects()).rejects.toThrow(/500/);
     });
 
+    it("explains when no private Agent is assigned", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: "agent_not_registered" }), { status: 404 })));
+      await expect(projectsModule.listProjects()).rejects.toThrow("Your private Agent has not been provisioned. Please contact an administrator.");
+    });
+
     it("listProjectActivities parses the lightweight status map", async () => {
       const activities = {
         alpha: { running: 1, needsInput: 0, errors: 0, blocked: 0, done: 0 },
