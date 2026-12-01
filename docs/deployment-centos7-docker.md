@@ -5,7 +5,7 @@
 ## 目标与边界
 
 - 目标服务器：`10.201.0.117`，项目目录 `/home/zym/ai-scientist`。
-- 代码分支：`gateway`，目标提交 `6159134`。
+- 代码分支：`gateway`，当前基线提交 `6c3c6c3`；5B-1 另含一处待提交的 Dockerfile 构建修复。
 - 运行组件：共享 Next.js、Agent Gateway、每用户独立 Agent Server，以及 Gateway 专用 PostgreSQL。
 - 数据库计划使用新建的独立容器、网络和数据卷，不复用现有 `my-postgres`，不连接此前 Windows 开发环境的数据库。
 - 不替换宿主机的 Node，不修改系统 glibc 或 libstdc++，不操作无关容器、命名空间和数据。
@@ -131,6 +131,29 @@ docker run -d \
 
 **回退：** 停止本次 `kady-gateway` 容器即可停止入口；数据库保持独立运行。旧 Gateway 容器在失败修复时已替换，未保留生产版本或用户登录会话。
 
+### 步骤 2A：PostgreSQL 外部访问端口（已完成）
+
+部署负责人确认存在外部访问需求并指定宿主机端口 `55432`。原数据库容器只使用容器网络，无公网映射；本次使用原 `deploy/runtime/postgres.env` 和 `kady-gateway-postgres-data` 重建，仅新增 `55432:5432`，数据库账号、密码、数据卷、网络及容器名均未改变。
+
+```sh
+docker stop kady-gateway-postgres
+docker rename kady-gateway-postgres kady-gateway-postgres-pre-port-55432
+docker run -d \
+  --name kady-gateway-postgres \
+  --network kady-gateway \
+  --restart unless-stopped \
+  --env-file /home/zym/ai-scientist/deploy/runtime/postgres.env \
+  -p 55432:5432 \
+  -v kady-gateway-postgres-data:/var/lib/postgresql/data \
+  postgres:17
+```
+
+验收：新容器为 `Up`，`pg_isready` 通过；使用原应用账号登录正常；Docker 映射为 `0.0.0.0:55432` 和 `[::]:55432`；从开发机到 `10.201.0.117:55432` 的 TCP 测试通过；Gateway `/readyz` 恢复 200。此时独立库用户数为 0，与此前未登录的实际状态一致。没有读取、打印或写入密码。
+
+外部连接地址为 `10.201.0.117:55432`，数据库名 `kady_gateway`，用户 `kady_gateway`，密码从受限部署凭据获取。这是明文 PostgreSQL 监听端口，若跨越不可信网络，必须另行启用 TLS/VPN/来源白名单；不能因端口更换而视为安全加固。
+
+回退容器 `kady-gateway-postgres-pre-port-55432` 当前为 `Exited (0)`，只保留作回退，不删除。恢复原容器将撤销端口映射，需先停止新容器，再恢复名称并启动旧容器；两份容器不能同时以同一容器名运行。数据卷应始终只有单一 PostgreSQL 写入者。
+
 ## 步骤 4：配置 Workbench 登录（临时 HTTP 试点配置完成，HTTPS 与浏览器回调待验收）
 
 已使用本机既有 Workbench 配置的非公开字段写入服务器，不在本文记录 client secret、私钥或完整授权 URL。
@@ -198,7 +221,75 @@ docker run -d \
 
 部署前额外确认的边界：Docker 默认无法解析 Kubernetes `*.svc` 地址。Gateway 与 Agent 分处 Docker/Kubernetes 时，须在启用 Provider 前单独确认并实测网络打通方案；优先将 Gateway 迁入集群，保留前端 13000 入口。不得改为公网 NodePort 或把 Agent 内部通信降为 HTTP。
 
-下一步需确认的 5B-1：只同步经过本地验证的相关代码并在 117 构建 Agent HTTPS 镜像，检查磁盘余量、镜像体积和摘要；不创建 Kubernetes Agent、不触发登录、不修改现有容器或集群资源。镜像构建可能下载 Node/Python 依赖，当前磁盘余量有限，失败时保留现场并报告，不擅自清理无关镜像或数据。
+### 步骤 5B-1：构建 Agent HTTPS 镜像（镜像构建与依赖检查已完成）
+
+已确认执行本步骤：只同步经过本地验证的相关代码并在 117 构建 Agent HTTPS 镜像，检查磁盘余量、镜像体积和摘要；不创建 Kubernetes Agent、不触发登录、不修改现有容器或集群资源。失败时保留现场并报告，不擅自清理无关镜像或数据。
+
+相关实现已提交为 `6c3c6c3`（`feat: provision private Kubernetes Agents after login`）。首次推送因本地到 GitHub 的连接被重置而失败，未改变提交；重试同一提交成功，远端 `gateway` 已更新。
+
+服务器原 `git pull` 因 `/opt/rh/rh-git227` 缺少 `libcurl-httpd24.so.4` 未能执行。随后由部署负责人手动在服务器完成 `git pull`，只读核验结果：HEAD 为 `6c3c6c3`，仅 `deploy/runtime/` 为原有未跟踪凭据目录，构建前磁盘约 11GB 可用、使用率 98%。没有升级宿主机运行库。
+
+中断前曾向 `/home/zym/ai-scientist-6c3c6c3.tar.gz` 上传一个约 60MB 的本地提交归档。由于服务器已正确拉取，该归档不参与构建；经部署负责人确认，已由部署负责人删除。实际构建命令：
+
+```sh
+docker build -f server/Dockerfile -t kady-agent:6c3c6c3 .
+```
+
+构建期间 Docker 只新增镜像层，未运行 Agent 容器，未调用 Kubernetes API。外部 Debian 与 uv 镜像依赖下载明显偏慢；以最终退出状态和镜像检查为准，不把构建过程当作完成验收。
+
+首次构建未生成目标镜像：系统依赖已安装，但 `npm ci` 的 `postinstall` 需要 `scripts/patch-subagents.mjs`，依赖层此前只复制了 `package.json` 和 lockfile，报 `Cannot find module /app/server/scripts/patch-subagents.mjs`。修复为在 `npm ci` 前复制该单个固定脚本，并保留启动时的幂等补丁校验。系统依赖层已由构建缓存保留，不清理任何无关数据。修复后须重建并实际启动验收；当前 5B-1 不能标为完成。
+
+**最终结果：** 部署负责人使用上述修复后的 `server/Dockerfile` 在 117 手动重建成功。服务器 HEAD 为 `6c3c6c3`，`server/Dockerfile` 中该复制修复显示为本地未提交改动，原有 `deploy/runtime/` 保持未跟踪且未读取其中秘密。
+
+```text
+镜像：kady-agent:6c3c6c3
+镜像 ID：sha256:9f0b982de9b422ae12aa0ce9922c3e70e142b3064660f14839c862f364ef96cd
+镜像大小：1,176,745,577 bytes（约 1.18GB）
+创建时间：2026-12-01T14:56:52+08:00
+容器用户：node（非 root）
+Node：v22.23.5；Python：3.11.2；uv：0.9.30
+默认监听：KADY_HOST=0.0.0.0，KADY_PORT=8000
+默认用户目录：/data/projects、/data/pi-agent、/data/config/.env
+启动链：patch-subagents.mjs 幂等校验后启动 Agent
+```
+
+只启动过无状态、自动退出的临时检查容器，用于运行 `node --version`、`uv --version`、`python3 --version`；未启动长期 Agent 服务、未挂用户卷、未创建 Kubernetes Agent 或调用 Provider。镜像构建及依赖检查通过，不代表 HTTPS 服务证书、持久化、集群调度或登录路由已验收。
+
+磁盘最终约 30GB 可用、使用率 94%；该释放量包含部署负责人自行完成的操作，本文不将其归因于本次构建。集群为 containerd CRI，而 Agent 镜像位于 Docker；117、91 两节点带有既存 disk-pressure NoSchedule 污点，92 无此污点。因此，部署前必须先确定调度与镜像分发策略，不能假定 Docker 镜像可被任意节点上的 K8s Pod 直接使用。
+
+### 步骤 5B-2：准备调度、镜像分发与 Provider 凭据（清单已编写，尚未应用）
+
+拟先完成只读预检，再生成仅供审查的清单：项目命名空间 `kady-system`、`kady-agents`（若不存在则新建）；Gateway 的受限 ServiceAccount、Role、RoleBinding；允许登录后创建 Agent 的 Secrets、PVC、Service、StatefulSet、NetworkPolicy 和 Pod 读取权限；每个用户独立 PVC 与单 Pod  StatefulSet。Gateway 优先迁入集群以解析 `*.svc`，共享前端仍保留 13000 入口，数据库保留现有独立 Docker 容器。
+
+镜像采用可审计的固定版本，不以 `latest` 或启动时拉取代替。具体镜像分发与调度节点选择以预检结果为准；不得自动容忍节点 disk-pressure，不得驱逐其他工作负载、修改既有节点标签或清理无关镜像。正式启用前需用无副作用/临时对象验证 RBAC 和 Service HTTPS，并明确回退仅撤销本项目新增对象，数据库和用户卷默认保留。
+
+**只读预检结果：** `kady-system`、`kady-agents` 均不存在；Kubernetes v1.25.13 使用 containerd 1.6.23。现有 Flannel 是 `vxlan` 后端，配置只包含 `--ip-masq --kube-subnet-mgr`，不是 NetworkPolicy 执行器；因此声明 NetworkPolicy 不能视为已通过隔离验收。CoreDNS 为 `10.100.0.2`，Service Pod 网段为 `10.200.0.0/16`，NFS provisioner 使用 `10.201.0.117:/data/nfs`。117、91 有既存 disk-pressure NoSchedule 污点；92 无此污点、约 47GB 可用。Pod 固定使用 92，不容忍磁盘压力。
+
+现有 `deploy.deepexi.com` registry 可从 117 和 92 访问；未输出或记录其凭据。已推送提交 `6c3c6c3` 包含按需 Provider；本步骤另补齐 Agent 的来源/Host 校验、StatefulSet `Recreate` 单写者策略和 Gateway K8s 清单。`prepare-provider.mjs` 仅在现场生成内部 CA、ES256 令牌和 K8s 配置，若同名凭据已存在则拒绝覆盖。秘密只进入受限 Secret，不写 Git 或文档。
+
+**待确认的实际操作：**
+
+1. 推送 Agent 和 Gateway 镜像，记录远端 manifest 摘要。实际 registry 不允许使用不存在的 `kady` 项目，首次 Agent 推送返回 `unauthorized: project not found`；未创建或修改 registry 项目，改用已有 `onefastdata` 下的 `kady-agent`、`kady-gateway`、`kady-web` 仓库。Agent 已推送，manifest 摘要 `sha256:f9cb4057b463cc4345afe145e8b50eefd97d875b38d5efb8324787188c3105eb`。
+2. 在 117 创建本地 `deploy/runtime/agent-ca.*`、Gateway 签名密钥及 `gateway.kubernetes.config.json`，再由受限 Secret 挂载。Agent 只拿叶子证书和公钥，CA 私钥留在 Gateway。
+3. 仅创建上述两个命名空间、ServiceAccount、`kady-agents` 的 Role/RoleBinding、Gateway Deployment/Service/NetworkPolicy、PostgreSQL Service/Endpoints。不创建任何用户 Agent/PVC，直至真实用户登录。
+4. PostgreSQL 容器不重启、不改端口；在 `DOCKER-USER` 增加一条仅 `-s 10.200.0.0/16 -d <postgres-container-ip>/32 -p tcp --dport 5432 -j ACCEPT` 的规则，供 K8s Gateway 访问既有容器数据库。该规则在本机防火墙变化后需复核并纳入持久化，不能将它当作 NetworkPolicy 的替代。
+5. 保留 Docker Gateway 与前端，先验证新 Gateway 探针、数据库、OIDC、RBAC；仅在成功后将前端 `KADY_GATEWAY_HOST` 改为 `kady-gateway.kady-system.svc`。如失败，前端继续指向原 Docker Gateway。
+
+网络策略的声明已部署不等于执行。正式多用户验收前必须证明实际隔离，或引入能执行 NetworkPolicy 的 CNI/策略组件；在此之前最多作为受控内网联调，不能报告 F1 租户网络隔离通过。
+
+### 步骤 5C：前端与 Gateway 迁入 K8s（清单已调整，待确认应用）
+
+已确认前端与 Gateway 都进入 Kubernetes，PostgreSQL 暂留 Docker。继续采用 92 承载试点 Pod，数据库走 `kady-gateway-postgres.kady-system.svc:5432`，其手工 Endpoint 指向 `10.201.0.117:55432`，使用步骤 2A 已验收的端口。无需再改 PostgreSQL 容器。
+
+前端使用 `deploy.deepexi.com/onefastdata/kady-web:6159134`，K8s Service 使用 `NodePort 31300`。因 Docker 前端暂占 13000，先部署新 Pod，在集群内检查页面和同源认证转发；确认可回退后，再停止旧 `kady-web` 容器，将 K8s Web Service 的 NodePort 改为 `13000` 以接管原入口。回退时先把 NodePort 恢复为 31300，再启动旧 Docker `kady-web`。
+
+公网 Origin 和 Workbench 回调始终保留 `http://10.201.0.117:13000`，因此未接通 13000 之前不做登录切换验收。切换前后都要核对页面、OIDC 授权地址和原登录 Cookie。此入口仍是 HTTP 临时试点，不是生产 HTTPS 验收。
+
+Gateway 使用 `deploy.deepexi.com/onefastdata/kady-gateway:6c3c6c3` 和单副本 `Recreate`，配置与内部 CA/签名密钥以受限 Secret 注入。只有新 Gateway 的存活/就绪、数据库、OIDC 及 RBAC 都通过后才切换。旧 Docker Gateway 暂不停止，避免登录入口不可用。
+
+**2026-12-01 应用前代码校验：** 已确认先复核并提交本步骤，再构建新 Gateway 镜像，不把此前未包含 Provider Host/Origin 修正的镜像冒充为最终版本。Gateway 27 项单元测试及 TypeScript 类型检查通过；随后补充 Host、监听和单写者策略断言，6 项 Kubernetes Agent 测试及类型检查再次通过。Agent 的允许 Host 始终包含自身短 Service 名和完整 Service DNS，可选追加公网 Host；探针入站规则与逐用户模板保持一致。Git 提交只纳入 Gateway、Agent Dockerfile、部署清单和本文档，不纳入 `deploy/runtime/`、OIDC HTML 草稿或 `start-logged.mjs`。测试通过不等于真实集群部署通过。
+
+**下一步需单独确认：** 将本次校验改动提交并推送到 `gateway`；同步至 117 后构建并推送该提交对应的 Gateway 镜像，必要时重建相同版本的 Web 镜像。随后另行确认生成现场凭据和应用 Kubernetes 清单；在此之前不创建命名空间、Secret、用户 Agent 或 PVC，不切换现有前端与 Gateway。
 
 ## 当前待办
 

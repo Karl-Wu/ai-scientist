@@ -8,6 +8,7 @@ const users = [
 const template = readFileSync(new URL("./agent-template.yaml", import.meta.url), "utf8");
 const replacements = {
   NAMESPACE: "kady-agents",
+  PUBLIC_ORIGIN: "https://agent.example.com",
   STORAGE_CLASS: "replace-with-storage-class",
   STORAGE_SIZE: "20Gi",
   AGENT_IMAGE: "registry.example.com/kady-agent@sha256:0000000000000000000000000000000000000000000000000000000000000000",

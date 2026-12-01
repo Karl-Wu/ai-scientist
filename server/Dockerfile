@@ -2,6 +2,7 @@ FROM node:22-bookworm-slim AS dependencies
 WORKDIR /app/server
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv git curl ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY server/package.json server/package-lock.json ./
+COPY server/scripts/patch-subagents.mjs ./scripts/patch-subagents.mjs
 RUN npm ci
 COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /uvx /usr/local/bin/
 

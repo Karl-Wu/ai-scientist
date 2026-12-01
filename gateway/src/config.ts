@@ -11,6 +11,8 @@ interface ConfigFile {
   oidc?: unknown;
   agentToken?: unknown;
   agentCaFile?: unknown;
+  allowedOrigins?: unknown;
+  allowedHosts?: unknown;
   localUserId?: unknown;
   localStateRoot?: unknown;
   kubernetes?: unknown;
@@ -105,6 +107,8 @@ export function readConfig(env: NodeJS.ProcessEnv, readFile: (path: string) => s
     }
   }
   if (file.agentCaFile !== undefined && (typeof file.agentCaFile !== "string" || !file.agentCaFile.trim())) throw new Error("agentCaFile must be a non-empty path");
+  if (file.allowedOrigins !== undefined && (typeof file.allowedOrigins !== "string" || !file.allowedOrigins.trim())) throw new Error("allowedOrigins must be a non-empty string");
+  if (file.allowedHosts !== undefined && (typeof file.allowedHosts !== "string" || !file.allowedHosts.trim())) throw new Error("allowedHosts must be a non-empty string");
   const localUserId = env.KADY_LOCAL_USER_ID?.trim() || file.localUserId;
   if (localUserId !== undefined && (typeof localUserId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(localUserId))) {
     throw new Error("localUserId must be the internal user UUID returned by /auth/me");
@@ -148,5 +152,7 @@ export function readConfig(env: NodeJS.ProcessEnv, readFile: (path: string) => s
   }
   return { database: { kind: "postgres" as const, url: databaseUrl, schema: databaseSchema }, port, host: host.trim(), publicOrigin, oidc, workbench, agentToken,
     agentCaFile: typeof file.agentCaFile === "string" ? file.agentCaFile.trim() : undefined, localUserId, localStateRoot,
+    allowedOrigins: typeof file.allowedOrigins === "string" ? file.allowedOrigins.trim() : undefined,
+    allowedHosts: typeof file.allowedHosts === "string" ? file.allowedHosts.trim() : undefined,
     kubernetes: kubernetes ? { ...kubernetes, agentIssuer: agentToken?.issuer ?? "agent-gateway" } : undefined };
 }

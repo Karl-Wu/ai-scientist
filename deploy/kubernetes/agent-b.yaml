@@ -35,7 +35,7 @@ spec:
   replicas: 1
   serviceName: agent-b
   podManagementPolicy: OrderedReady
-  updateStrategy: { type: RollingUpdate }
+  updateStrategy: { type: Recreate }
   selector:
     matchLabels: { app.kubernetes.io/name: kady-agent, kady.example.com/instance: agent-b }
   template:
@@ -58,6 +58,8 @@ spec:
             - { name: KADY_AGENT_ID, value: "agent-b" }
             - { name: KADY_OWNER_USER_ID, value: "00000000-0000-4000-8000-000000000002" }
             - { name: KADY_GATEWAY_ISSUER, value: "agent-gateway" }
+            - { name: KADY_ALLOWED_ORIGINS, value: "https://agent.example.com" }
+            - { name: KADY_ALLOWED_HOSTS, value: "agent-b,agent-b.kady-agents.svc" }
             - { name: KADY_PROJECTS_ROOT, value: "/data/projects" }
             - { name: KADY_PI_AGENT_DIR, value: "/data/pi-agent" }
             - { name: KADY_ENV_FILE, value: "/data/config/.env" }
@@ -108,6 +110,9 @@ spec:
             matchLabels: { kubernetes.io/metadata.name: kady-system }
           podSelector: { matchLabels: { app.kubernetes.io/name: kady-gateway } }
       ports: [{ port: 8000, protocol: TCP }]
+    # kubelet HTTPS probes originate from node addresses, not Gateway Pods.
+    # Keep the Agent private: no host ports, LoadBalancer or external route.
+    - ports: [{ port: 8000, protocol: TCP }]
   egress:
     - to:
         - namespaceSelector:

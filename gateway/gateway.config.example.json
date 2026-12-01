@@ -4,6 +4,8 @@
   "host": "0.0.0.0",
   "port": 8080,
   "publicOrigin": "https://agent.example.com",
+  "allowedOrigins": "https://agent.example.com",
+  "allowedHosts": "agent.example.com",
   "agentCaFile": "/app/runtime/agent-ca.crt",
   "localUserId": "optional-legacy-localUserId-only-for-preserving-the-previous-single-user-data-directory",
   "localStateRoot": "tmp/gateway-agents",

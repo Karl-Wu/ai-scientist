@@ -9,6 +9,8 @@ interface KubernetesAgentConfig {
   storageSize: string;
   gatewayNamespace: string;
   agentIssuer: string;
+  allowedOrigins?: string;
+  allowedHosts?: string;
   certificateAuthority: AgentCertificateAuthority;
 }
 
@@ -141,7 +143,7 @@ function resources(agentId: string, userId: string, config: KubernetesAgentConfi
       spec: { type: "ClusterIP", selector: { "kady.example.com/instance": agentId }, ports: [{ name: "https", port: 8000, targetPort: "https" }] } },
     { apiVersion: "apps/v1", kind: "StatefulSet", metadata: { name: agentId, namespace: config.namespace, labels: ownerLabels },
       spec: {
-        replicas: 1, serviceName: agentId, podManagementPolicy: "OrderedReady", updateStrategy: { type: "RollingUpdate" },
+        replicas: 1, serviceName: agentId, podManagementPolicy: "OrderedReady", updateStrategy: { type: "Recreate" },
         selector: { matchLabels: { "app.kubernetes.io/name": "kady-agent", "kady.example.com/instance": agentId } },
         template: {
           metadata: { labels: ownerLabels },
@@ -153,6 +155,8 @@ function resources(agentId: string, userId: string, config: KubernetesAgentConfi
                 { name: "KADY_HOST", value: "0.0.0.0" }, { name: "KADY_PORT", value: "8000" },
                 { name: "KADY_AGENT_ID", value: agentId }, { name: "KADY_OWNER_USER_ID", value: userId },
                 { name: "KADY_GATEWAY_ISSUER", value: config.agentIssuer },
+                { name: "KADY_ALLOWED_ORIGINS", value: config.allowedOrigins ?? "http://localhost:3000" },
+                { name: "KADY_ALLOWED_HOSTS", value: `${agentId},${agentId}.${config.namespace}.svc${config.allowedHosts ? `,${config.allowedHosts}` : ""}` },
                 { name: "KADY_PROJECTS_ROOT", value: "/data/projects" }, { name: "KADY_PI_AGENT_DIR", value: "/data/pi-agent" },
                 { name: "KADY_ENV_FILE", value: "/data/config/.env" },
                 { name: "KADY_TLS_CERT_FILE", value: "/var/run/kady/tls/tls.crt" },
@@ -176,7 +180,8 @@ function resources(agentId: string, userId: string, config: KubernetesAgentConfi
       spec: {
         podSelector: { matchLabels: { "app.kubernetes.io/name": "kady-agent", "kady.example.com/instance": agentId } },
         policyTypes: ["Ingress", "Egress"],
-        ingress: [{ from: [{ namespaceSelector: { matchLabels: { "kubernetes.io/metadata.name": config.gatewayNamespace } }, podSelector: { matchLabels: { "app.kubernetes.io/name": "kady-gateway" } } }], ports: [{ port: 8000, protocol: "TCP" }] }],
+        ingress: [{ from: [{ namespaceSelector: { matchLabels: { "kubernetes.io/metadata.name": config.gatewayNamespace } }, podSelector: { matchLabels: { "app.kubernetes.io/name": "kady-gateway" } } }], ports: [{ port: 8000, protocol: "TCP" }] },
+          { ports: [{ port: 8000, protocol: "TCP" }] }],
         egress: [{ to: [{ namespaceSelector: { matchLabels: { "kubernetes.io/metadata.name": "kube-system" } }, podSelector: { matchLabels: { "k8s-app": "kube-dns" } } }], ports: [{ port: 53, protocol: "UDP" }, { port: 53, protocol: "TCP" }] },
           { to: [{ ipBlock: { cidr: "0.0.0.0/0", except: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"] } }], ports: [{ port: 443, protocol: "TCP" }] }],
       } },
