@@ -334,6 +334,14 @@ http://10.201.0.117:31300/auth/logout-complete
 
 Agent 首次实际启动进入 CrashLoopBackOff：镜像只复制了 `server/`，但运行时代码多处导入 `web/src/lib/*.ts`，首个缺失为 `next-experiments.ts`。这证明仅构建镜像和打印版本不足以验收。修复 Dockerfile，将完整 `web/src/lib/` 复制到 `/app/web/src/lib/`；不改前端、不复制配置凭据。随后重建并推送 Agent，Pod 按 `OnDelete` 先删除失败旧 Pod，再启动新 Pod；继续检查 HTTPS 健康，不能预先标记为通过。
 
+**源码同步约定与结果：** 后续统一“本机修改、测试、提交并推送 → 117 执行 `git pull`”，不再单独修改服务器代码。本机 `ce7236f` 最初多次推送失败；确认是本机 GitHub TCP 连接失败后，仅该次 push 使用本机已有 `127.0.0.1:7890` 代理成功。服务器自身 GitHub 网络也不稳定，首次 `git pull` 报 `Empty reply from server`，随后由部署负责人重试成功。服务器 HEAD、本机 HEAD 和远端均为 `ce7236f`，服务器仅有独立未跟踪的 `deploy/runtime/`。
+
+此次同步前，服务器因紧急排障保留部分与提交相同的文件修改；通过已提交归档进行差异核对后，使用容器内 Git 快进至 `9ac7239`。对于 Git 的修改标记拒绝，先保存 `/home/zym/ai-scientist-pre-sync-6c3c6c3.patch`，再对齐到已推送提交；运行时配置目录未被重置。之后不再单独同步源码文件。
+
+**Agent 启动与路由恢复结果（服务侧通过）：** 在同步后的仓库重建并推送 `deploy.deepexi.com/onefastdata/kady-agent:9ac7239`，最终 manifest 摘要为 `sha256:baba1abc92452182dffab3211c079f05f002bc7a59bb38156d8207a609120142`。使用正式 `tsx` 加载链验证共享模块导入成功；Node 原生导入不适用于项目的 TypeScript 参数属性语法。一次 Pod 删除与故障重启竞争，导致短暂继续使用旧镜像；改用不可变 digest 和 `Always` 后再删除 Pod，最终 `agent-9d43d99dd6b0-0` 为 `1/1 Running`，零重启。
+
+Gateway 通过内部 CA 请求 `https://agent-9d43d99dd6b0.kady-agents.svc:8000/health` 得到 200；Pod 没有宿主机端口，日志确认 Gateway 签名鉴权启用。使用现有 `AgentRegistry.register()` 将这个已就绪 Agent 登记给首次登录的同一用户，用户归属、端点及 PVC 未改变。项目列表、浏览器回跳和退出仍需用户刷新或重新登录确认。当前 Provider 新建 Agent 的镜像引用仍为 tag，后续应固定 digest；现有恢复 Pod 已固定 digest。Flannel 仍不执行 NetworkPolicy，租户网络隔离尚未通过验收。
+
 ## 当前待办
 
 - [x] 步骤 2：独立 PostgreSQL 容器与数据卷。
