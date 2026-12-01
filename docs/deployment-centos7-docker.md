@@ -330,6 +330,10 @@ http://10.201.0.117:31300/auth/logout-complete
 
 **首次真实登录的 Provider 修复：** 用户完成 Workbench 授权后，回调返回 `agent_provisioning_failed`。已创建该用户私有 Service、两个身份 Secret 和 20Gi PVC（Bound），但 StatefulSet 和 Agent Pod 尚未创建，也未登记路由。用 Gateway ServiceAccount 对同类 StatefulSet 做 `dryRun=All` 后确认错误：K8s StatefulSet 的 `updateStrategy` 不支持 `Recreate`，只接受 `RollingUpdate` 或 `OnDelete`。改为 `OnDelete`；升级需先等待旧 Pod 删除，再由 StatefulSet 创建新 Pod，避免新旧 Agent 同时写用户状态。Gateway/Web Deployment 的 `Recreate` 是合法配置，不受此问题影响。保留现有用户 PVC 和 Secret，不删除数据；需构建包含此修正的 Gateway 镜像后重试登录。
 
+**恢复过程与 Agent 镜像启动缺陷：** Gateway 修正提交 `9ac7239` 已构建、推送并滚动完成，manifest 摘要 `sha256:59042a4afad6fbfa42f48578b1edc8d7769845613e8bf3548e8c093eb679ff56`。为避免让用户等待重新登录，使用同一受限 ServiceAccount 和渲染后的真实模板补齐该用户缺失的 StatefulSet 与 NetworkPolicy，原 PVC/Service/Secret 不变。模板先经服务端预检，再实际创建；`OnDelete` 不能用 `kubectl rollout status`，因此改用 Pod 就绪状态验收。
+
+Agent 首次实际启动进入 CrashLoopBackOff：镜像只复制了 `server/`，但运行时代码多处导入 `web/src/lib/*.ts`，首个缺失为 `next-experiments.ts`。这证明仅构建镜像和打印版本不足以验收。修复 Dockerfile，将完整 `web/src/lib/` 复制到 `/app/web/src/lib/`；不改前端、不复制配置凭据。随后重建并推送 Agent，Pod 按 `OnDelete` 先删除失败旧 Pod，再启动新 Pod；继续检查 HTTPS 健康，不能预先标记为通过。
+
 ## 当前待办
 
 - [x] 步骤 2：独立 PostgreSQL 容器与数据卷。

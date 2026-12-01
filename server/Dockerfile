@@ -9,6 +9,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /uvx /usr/local/bin/
 FROM dependencies AS runtime
 WORKDIR /app
 COPY --chown=node:node server/ ./server/
+COPY --chown=node:node web/src/lib/ ./web/src/lib/
 COPY --chown=node:node env-file.mjs ./env-file.mjs
 RUN chown -R node:node /app/server \
     && mkdir -p /data /home/node/.cache /tmp/kady \
