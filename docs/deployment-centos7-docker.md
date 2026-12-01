@@ -164,17 +164,17 @@ docker run -d \
 | client ID | `DeepexiScience` |
 | scopes | `openid profile` |
 | 产品与退出环境 | `DeepexiScience` / `test` |
-| 对外入口 | `http://10.201.0.117:13000` |
-| OIDC 回调 | `http://10.201.0.117:13000/auth/callback` |
-| 退出完成回调 | `http://10.201.0.117:13000/auth/logout-complete` |
+| 对外入口 | `http://10.201.0.117:31300` |
+| OIDC 回调 | `http://10.201.0.117:31300/auth/callback` |
+| 退出完成回调 | `http://10.201.0.117:31300/auth/logout-complete` |
 
-**端口选择：** 服务器的 `3000` 已由既有 Grafana 监听，不能停止或替换；`8080` 已用于 Gateway。因此本次前端统一入口选择 `13000`。本机检查时 `13000` 无监听，前端容器尚未启动。
+**端口选择：** 服务器的 `3000` 已由既有 Grafana 监听，不能停止或替换；`8080` 已用于 Gateway。Docker 阶段曾使用 `13000`；迁入 K8s 后，因 NodePort 的合法范围为 `30000-40000`，统一部署负责人确认改用 `31300`，不再让 13000 作为入口。
 
-**实际执行与验证：** OIDC 和 `publicOrigin` 已写入 `deploy/runtime/gateway.config.json`，文件为容器用户只读。Workbench 网络访问正常，`GET /auth/login-url` 返回 200；生成的授权地址指向 Workbench `/oauth2/authorize`，使用 `response_type=code`、`client_id=DeepexiScience`、`scope=openid profile`、PKCE S256，并包含一次性 state 和 nonce；`redirect_uri` 为上面确认的 13000 回调。
+**实际执行与验证：** OIDC 和 `publicOrigin` 已写入 `deploy/runtime/gateway.config.json`，文件为容器用户只读。Workbench 网络访问正常，`GET /auth/login-url` 返回 200；生成的授权地址指向 Workbench `/oauth2/authorize`，使用 `response_type=code`、`client_id=DeepexiScience`、`scope=openid profile`、PKCE S256，并包含一次性 state 和 nonce；`redirect_uri` 为上面确认的 31300 回调。
 
 **生产模式阻断：** 将容器切回 `NODE_ENV=production` 时，Gateway 正确拒绝 `publicOrigin must use HTTPS` 并退出。因此当前容器恢复为显式 `kady.deployment=http-pilot-only` 标签和 `NODE_ENV=development`。**HTTP 临时试点仅用于内网联调，不是生产验收通过。**真实上线需提供 HTTPS 域名、证书和入口代理，并在生产模式下重新验证。
 
-**待完成的登录验收：** 必须在 Workbench 逐字登记上述 OIDC 回调和退出完成回调。前端容器启动后，从 `http://10.201.0.117:13000` 完成浏览器登录、回跳项目空间和退出；仅有授权 URL 生成成功不等于浏览器登录验收通过。
+**待完成的登录验收：** 必须在 Workbench 逐字登记上述 OIDC 回调和退出完成回调。从 `http://10.201.0.117:31300` 完成浏览器登录、回跳项目空间和退出；仅有授权 URL 生成成功不等于浏览器登录验收通过。
 
 ## 步骤 5：部署共享前端与每用户 Agent（待确认）
 
@@ -283,7 +283,7 @@ Node：v22.23.5；Python：3.11.2；uv：0.9.30
 
 前端使用 `deploy.deepexi.com/onefastdata/kady-web:6159134`，K8s Service 使用 `NodePort 31300`。因 Docker 前端暂占 13000，先部署新 Pod，在集群内检查页面和同源认证转发；确认可回退后，再停止旧 `kady-web` 容器，将 K8s Web Service 的 NodePort 改为 `13000` 以接管原入口。回退时先把 NodePort 恢复为 31300，再启动旧 Docker `kady-web`。
 
-公网 Origin 和 Workbench 回调始终保留 `http://10.201.0.117:13000`，因此未接通 13000 之前不做登录切换验收。切换前后都要核对页面、OIDC 授权地址和原登录 Cookie。此入口仍是 HTTP 临时试点，不是生产 HTTPS 验收。
+公网 Origin 和 Workbench 回调统一为 `http://10.201.0.117:31300`。浏览器旧 Cookie 按主机而非端口隔离，不会仅因端口切换而自动失效；必须在修改 Gateway 配置后重新验证登录和退出。此入口仍是 HTTP 临时试点，不是生产 HTTPS 验收。
 
 Gateway 使用 `deploy.deepexi.com/onefastdata/kady-gateway:e8858b3` 和单副本 `Recreate`，配置与内部 CA/签名密钥以受限 Secret 注入。只有新 Gateway 的存活/就绪、数据库、OIDC 及 RBAC 都通过后才切换。旧 Docker Gateway 暂不停止，避免登录入口不可用。
 
@@ -313,9 +313,20 @@ Web：继续沿用已验收的 deploy.deepexi.com/onefastdata/kady-web:6159134�
 
 **Gateway 与 Web 的集群内验收（已通过，尚未切换入口）：** 推送已验收的本地 Web 镜像后，远端 manifest 摘要为 `sha256:75cfdc084193c9fbbebd36b0aa0ff669dd30f3eeed994f9edb924411cf4bbbf6`。两个 Deployment 完成滚动，均 `1/1 Running`，由调度器放在 92；清单不再有节点绑定。Gateway `/livez`、`/readyz` 均为 200，数据库通过手工 Endpoint `10.201.0.117:55432` 连接成功。ServiceAccount 可在 `kady-agents` 创建 StatefulSet 和 PVC，不能在 `kady-system` 创建 StatefulSet。`http://10.201.0.117:31300/` 返回 200；其 `/auth/login-url` 经集群 Gateway 返回 Workbench 授权地址，客户端为 `DeepexiScience`，PKCE 为 S256，回调仍为 `http://10.201.0.117:13000/auth/callback`。
 
-`kady-agents` 当前没有任何 Pod、StatefulSet、Service 或 PVC，符合“登录后按需创建”。旧 Docker `kady-web`、`kady-gateway`、`kady-gateway-postgres` 均保持运行，13000 返回 200；未注销现有会话、未触发真实登录。31300 只用于预验收，不能直接拿来登录：浏览器最终回调仍指向 13000，必须完成下一步入口切换后再验收登录和 Agent。
+`kady-agents` 当前没有任何 Pod、StatefulSet、Service 或 PVC，符合“登录后按需创建”。旧 Docker `kady-gateway`、`kady-gateway-postgres` 保持运行。首次尝试把 NodePort 改为 13000 被集群拒绝（合法范围 30000–40000）；旧 Docker `kady-web` 已停止以保留回退。部署负责人随后明确改用 31300 作为唯一入口，不再回切 13000。
 
-**下一步需单独确认：** 停止旧 Docker `kady-web`，把 K8s `kady-web` Service 的 NodePort 从 31300 改为 13000，以接管原入口；旧 Docker Gateway 和 PostgreSQL 不动。验收 13000 页面、同源认证和回退后再通过真实 Workbench 登录创建首个用户 Agent。回退顺序为恢复 NodePort 31300，再启动原 Docker `kady-web`。
+**31300 入口配置（待执行）：** 使用受限凭据在现有 `gateway.kubernetes.config.json` 中仅将 `publicOrigin`、`allowedOrigins` 的端口从 13000 改为 31300，重新生成同名 Gateway 配置 Secret 并滚动 Gateway；签名密钥、内部 CA、数据库、Kubernetes Provider 均不重新生成。然后验证 31300 页面和 OIDC 回调均为新端口，Workbench 需登记新回调及退出完成回调。真实登录将首次创建用户 Agent。
+
+**31300 入口结果（服务侧已完成）：** 已仅修改现有 K8s 配置的公开来源与允许来源，未重新生成签名密钥或内部 CA。Gateway 配置 Secret 已更新并滚动完成，`/livez`、`/readyz` 均为 200，`http://10.201.0.117:31300/` 返回 200。授权地址使用 `client_id=DeepexiScience`，`redirect_uri=http://10.201.0.117:31300/auth/callback`。Docker Web 已停止，Docker Gateway 和 PostgreSQL 继续运行。
+
+请在 Workbench 管理端为该产品登记以下两个新回调（旧的 13000 回调可在验证完成后再移除）：
+
+```text
+http://10.201.0.117:31300/auth/callback
+http://10.201.0.117:31300/auth/logout-complete
+```
+
+随后访问 `http://10.201.0.117:31300`，完成真实 Workbench 登录、项目空间和退出验收。当前浏览器控制不可用，未冒充用户执行登录；首次成功回调会创建该用户的 Agent，需要继续检查其调度、证书、PVC、HTTPS 健康和项目列表。
 
 ## 当前待办
 
