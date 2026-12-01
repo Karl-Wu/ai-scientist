@@ -38,6 +38,8 @@ These guides describe the current implementation; release history lives in
 ## Development
 
 - [Architecture](architecture.md): runtime, storage and source entry points.
+- [Agent Gateway current implementation](agent-gateway-current-implementation.md): shared Web, per-user Agents, authentication, HTTPS and persistence.
+- [Kubernetes deployment](kubernetes-deployment.md): current pilot topology, setup, upgrades, rollback and verification.
 - [UI performance](performance.md): performance contracts and regression checks.
 - [Contributing workflows](contributing-workflows.md): template format and input handling.
 - [Repository instructions](../AGENTS.md): development commands and implementation constraints.
