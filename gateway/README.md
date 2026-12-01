@@ -70,7 +70,9 @@ node src/register-agent.ts agent-a <user-id> --namespace agents --service agent-
 
 旧单用户配置中的 `localUserId` 只用于识别此前的 `agent-local`，使该用户继续使用原仓库 `projects/` 和 Pi 用户目录，不会迁移或复制到其他用户。新用户不再需要配置 `localUserId`。自动创建仅在 `KADY_LOCAL_AGENT_MANAGER=1` 的本地启动器启用，Agent 仅监听回环地址。
 
-验收时打开 `http://localhost:3000`，应自动进入 Workbench 登录，再返回项目空间。直接访问用户的 Agent 业务端口应返回 401 `gateway_token_required`；`/health` 保持 200。通过页面创建项目、上传下载文件和发送聊天，均经过 Gateway 与真实 Agent 验签。2026-12-01 已验证两个真实 Workbench 用户：赵扬名恢复原 `agent-local:8000` 及原项目，foil 的现有会话自动创建 `agent-1366d7f372ff:8001`，项目列表返回独立默认项目。此前的 multipart 二进制上传下载也已验证并清理测试文件。实际模型聊天仍需要用户可用模型凭证，C3 双 Agent 错路由和轮换发布仍需单独验收。
+验收时打开 `http://localhost:3000`，应自动进入 Workbench 登录，再返回项目空间。直接访问用户的 Agent 业务端口应返回 401 `gateway_token_required`；`/health` 保持 200。2026-12-01 已验证两个真实 Workbench 用户：赵扬名恢复原 `agent-local:8000` 及原项目，foil 的现有会话自动创建 `agent-1366d7f372ff:8001`，项目列表返回独立默认项目。此前的 multipart 二进制上传下载也已验证并清理测试文件。实际模型聊天仍需要用户可用模型凭证。
+
+`server/test/gateway-integration.test.ts` 已验收双 Agent 错路由拒绝和三步密钥轮换；`gateway/test/proxy.test.ts` 验证断线后使用原 `runId` 与游标接回，启动 Run 的 POST 仅执行一次。真实模型 SSE、公网断线、集群证书轮换与 Pod 重建仍属于上线验收，不由本地模拟测试替代。
 
 ## 托管接口契约
 
@@ -96,4 +98,4 @@ node src/register-agent.ts agent-a <user-id> --namespace agents --service agent-
 
 `KADY_AUTH_TOKEN` 仍由 Agent 注入本地子进程，用于研究记忆、Modal 作业和子 Agent 计量回调。托管模式下该令牌不授权普通项目、对话或文件接口：只有真实回环连接、白名单回调路径及正确令牌同时满足时才接受。这个路径不是公网或跨 Agent 的备用鉴权方式。
 
-密钥轮换时先把新公钥追加到所有目标 Agent 的 JWKS 并完成重启或配置加载，再切换 Gateway 的签名 `kid` 和私钥，确认新请求成功后移除旧公钥。Agent 的公钥校验已经支持多密钥；双 Agent 错路由和真实 TLS 轮换发布验收属于 C3，当前不能视为已完成。
+密钥轮换时先把新公钥追加到所有目标 Agent 的 JWKS 并完成重启或配置加载，再切换 Gateway 的签名 `kid` 和私钥，确认新请求成功后移除旧公钥。Agent 的公钥校验支持多密钥，完整三步轮换已有集成测试；生产集群中的证书及配置发布仍在试点部署时验收。

@@ -11,6 +11,7 @@ import { applyEnvFile } from "../../env-file.mjs";
 import { setCredentialEnvPathForTests } from "../src/api/credentials.ts";
 import { PROJECTS_ROOT } from "../src/config.ts";
 import { buildApp } from "../src/index.ts";
+import { appSettingsPath, readAppDefaults, writeAppDefaults } from "../src/app-settings.ts";
 
 const app = await buildApp();
 const envFile = path.join(PROJECTS_ROOT, "injection.env");
@@ -76,6 +77,50 @@ describe("search provider keys", () => {
       expect(status.json().ceramic).toMatchObject({ set: true });
     } finally {
       delete process.env.CERAMIC_API_KEY;
+    }
+  });
+});
+
+describe("per-user persistent state", () => {
+  it("restores saved, changed and cleared credentials with independent user directories", async () => {
+    const root = path.join(PROJECTS_ROOT, "user-state");
+    const first = path.join(root, "first");
+    const second = path.join(root, "second");
+    const firstEnv = path.join(first, ".env");
+    const secondEnv = path.join(second, ".env");
+    try {
+      fs.mkdirSync(first, { recursive: true });
+      fs.mkdirSync(second, { recursive: true });
+      fs.writeFileSync(firstEnv, "");
+      fs.writeFileSync(secondEnv, "EXA_API_KEY=second-user-secret\n");
+      setCredentialEnvPathForTests(firstEnv);
+      expect((await put({ exaApiKey: "first-user-secret" })).statusCode).toBe(200);
+      delete process.env.EXA_API_KEY;
+      applyEnvFile(firstEnv, { override: true });
+      expect(process.env.EXA_API_KEY).toBe("first-user-secret");
+
+      expect((await put({ exaApiKey: "first-user-replacement" })).statusCode).toBe(200);
+      delete process.env.EXA_API_KEY;
+      applyEnvFile(firstEnv, { override: true });
+      expect(process.env.EXA_API_KEY).toBe("first-user-replacement");
+      expect(fs.readFileSync(secondEnv, "utf-8")).toBe("EXA_API_KEY=second-user-secret\n");
+
+      expect((await put({ exaApiKey: null })).statusCode).toBe(200);
+      delete process.env.EXA_API_KEY;
+      applyEnvFile(firstEnv, { override: true });
+      expect(process.env.EXA_API_KEY).toBe("");
+      expect(fs.readFileSync(secondEnv, "utf-8")).toBe("EXA_API_KEY=second-user-secret\n");
+
+      writeAppDefaults({ locale: "zh-CN", thinkingLevel: "high" }, path.join(first, "pi-agent"));
+      expect(readAppDefaults(path.join(first, "pi-agent"))).toMatchObject({ locale: "zh-CN", thinkingLevel: "high" });
+      expect(fs.existsSync(appSettingsPath(path.join(second, "pi-agent")))).toBe(false);
+      fs.mkdirSync(path.join(first, "pi-agent", "skills", "personal"), { recursive: true });
+      fs.writeFileSync(path.join(first, "pi-agent", "skills", "personal", "SKILL.md"), "# Personal skill\n");
+      expect(fs.existsSync(path.join(first, "projects", "default"))).toBe(false);
+    } finally {
+      setCredentialEnvPathForTests(envFile);
+      delete process.env.EXA_API_KEY;
+      fs.rmSync(root, { recursive: true, force: true });
     }
   });
 });

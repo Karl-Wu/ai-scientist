@@ -1,0 +1,51 @@
+# Requires separately managed OIDC, database and signing-key Secrets. Keep the
+# signing private key on Gateway only; Agent Pods receive public keys only.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: kady-gateway, namespace: kady-system }
+spec:
+  replicas: 2
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector: { matchLabels: { app.kubernetes.io/name: kady-gateway } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: kady-gateway } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: gateway
+          image: registry.example.com/kady-gateway:replace-with-digest
+          ports: [{ name: http, containerPort: 8080 }]
+          volumeMounts: [{ name: config, mountPath: /app/config, readOnly: true }]
+          startupProbe:
+            httpGet: { path: /livez, port: http }
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /livez, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { cpu: "1", memory: 512Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+      volumes:
+        - name: config
+          secret: { secretName: kady-gateway-config }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: kady-gateway, namespace: kady-system }
+spec:
+  type: ClusterIP
+  selector: { app.kubernetes.io/name: kady-gateway }
+  ports: [{ port: 8080, targetPort: http }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: kady-gateway, namespace: kady-system }
+spec:
+  minAvailable: 1
+  selector: { matchLabels: { app.kubernetes.io/name: kady-gateway } }

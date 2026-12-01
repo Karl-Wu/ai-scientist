@@ -222,3 +222,60 @@ test("an existing login can provision its own missing Agent and retry resolution
   assert.equal(response.status, 200);
   assert.equal(await response.text(), "isolated");
 });
+
+test("an interrupted run reconnects to its retained frames without starting it again", async (t) => {
+  const { settings } = credentials();
+  let runStarts = 0;
+  let firstConnection = true;
+  const upstream = createServer((request, response) => {
+    const path = request.url ?? "";
+    if (request.method === "POST" && path === "/sessions/s1/run") {
+      runStarts++;
+      response.writeHead(200, { "content-type": "text/event-stream" });
+      response.write('data: {"seq":1,"type":"run_start","runId":"run-1"}\n\n');
+      response.write('data: {"seq":2,"type":"text_delta","delta":"hel"}\n\n');
+      return;
+    }
+    if (path === "/sessions/s1/run/state") {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify({ status: "running", run: { runId: "run-1", lastSeq: 2 } }));
+      return;
+    }
+    if (path === "/sessions/s1/run/events?after=2&runId=run-1") {
+      response.writeHead(200, { "content-type": "text/event-stream" });
+      if (firstConnection) {
+        firstConnection = false;
+        response.write('data: {"seq":3,"type":"text_delta","delta":"lo"}\n\n');
+        response.socket?.end();
+        return;
+      }
+      response.end('data: {"seq":4,"type":"done"}\n\n');
+      return;
+    }
+    response.writeHead(404).end();
+  });
+  const { app, cookie } = await gatewayWithSession(await listening(upstream), settings);
+  await app.listen({ port: 0, host: "127.0.0.1" });
+  const address = app.server.address();
+  if (!address || typeof address === "string") throw new Error("No Gateway listener");
+  const base = `http://127.0.0.1:${address.port}/api/kady`;
+  t.after(async () => { await app.close(); await close(upstream); });
+  const start = await fetch(`${base}/sessions/s1/run`, { method: "POST", headers: { cookie, origin: publicOrigin, "x-kady-csrf": "1" } });
+  assert.equal(start.status, 200);
+  const reader = start.body!.getReader();
+  let opening = "";
+  while (!opening.includes('"seq":2')) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    opening += new TextDecoder().decode(chunk.value);
+  }
+  await reader.cancel();
+  const state = await fetch(`${base}/sessions/s1/run/state`, { headers: { cookie } });
+  assert.equal((await state.json()).run.runId, "run-1");
+  const reconnect = () => fetch(`${base}/sessions/s1/run/events?after=2&runId=run-1`, { headers: { cookie } });
+  await assert.rejects((await reconnect()).text());
+  const recovered = await reconnect();
+  assert.equal(recovered.status, 200);
+  assert.match(await recovered.text(), /"seq":4/);
+  assert.equal(runStarts, 1);
+});
