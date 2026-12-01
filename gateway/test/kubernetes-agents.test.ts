@@ -79,6 +79,18 @@ test("a first sign-in creates one private Agent with persistent storage and sign
   assert.equal(posts.filter((item) => item.kind === "StatefulSet").length, 1);
 });
 
+test("a digest-pinned Agent is always pulled", async () => {
+  const { users, posts, manager } = await harness();
+  const userId = randomUUID();
+  users.add(userId);
+  const configured = manager as unknown as { config: { image: string } };
+  configured.config.image = "registry.example.com/kady-agent@sha256:0000000000000000000000000000000000000000000000000000000000000000";
+  await manager.ensure(userId);
+  const workload = posts.find((item) => item.kind === "StatefulSet");
+  const container = (workload?.spec as { template: { spec: { containers: { imagePullPolicy: string }[] } } }).template.spec.containers[0];
+  assert.equal(container.imagePullPolicy, "Always");
+});
+
 test("two users receive distinct identities, certificates and volumes", async () => {
   const { users, posts, registrations, manager } = await harness();
   const first = randomUUID();

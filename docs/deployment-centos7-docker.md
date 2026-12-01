@@ -342,6 +342,8 @@ Agent 首次实际启动进入 CrashLoopBackOff：镜像只复制了 `server/`�
 
 Gateway 通过内部 CA 请求 `https://agent-9d43d99dd6b0.kady-agents.svc:8000/health` 得到 200；Pod 没有宿主机端口，日志确认 Gateway 签名鉴权启用。使用现有 `AgentRegistry.register()` 将这个已就绪 Agent 登记给首次登录的同一用户，用户归属、端点及 PVC 未改变。项目列表、浏览器回跳和退出仍需用户刷新或重新登录确认。当前 Provider 新建 Agent 的镜像引用仍为 tag，后续应固定 digest；现有恢复 Pod 已固定 digest。Flannel 仍不执行 NetworkPolicy，租户网络隔离尚未通过验收。
 
+**第二个用户 Agent 的启动失败与统一镜像：** `agent-3538bc3316ac-0` 的 PVC 已 Bound，但 Provider 的现有 K8s 配置仍使用旧 `kady-agent:6c3c6c3`，再次出现同一共享源码缺失。修正 Provider：配置的镜像含 `@sha256:` 时使用 `Always`，避免节点缓存覆盖修复；新的现场准备脚本固定为已实际启动验证的摘要 `sha256:baba1abc…20142`。已有配置文件不自动覆盖，需在本机提交推送、117 `git pull` 后，更新现有 Gateway 配置中的 Agent 镜像，并滚动 Gateway。再更新失败用户的 StatefulSet、删除旧 Pod，保留 PVC 和身份 Secrets，由 Provider 完成 HTTPS 就绪与登记。当前不降低 Agent 资源申请或指定节点。
+
 ## 当前待办
 
 - [x] 步骤 2：独立 PostgreSQL 容器与数据卷。

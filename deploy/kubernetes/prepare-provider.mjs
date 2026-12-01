@@ -21,7 +21,7 @@ config.agentToken = { issuer: "agent-gateway", signingKey: JSON.stringify({ ...p
 config.allowedOrigins = config.publicOrigin;
 config.allowedHosts = new URL(config.publicOrigin).hostname;
 config.kubernetes = {
-  namespace: "kady-agents", gatewayNamespace: "kady-system", image: "deploy.deepexi.com/onefastdata/kady-agent:6c3c6c3",
+  namespace: "kady-agents", gatewayNamespace: "kady-system", image: "deploy.deepexi.com/onefastdata/kady-agent@sha256:baba1abc92452182dffab3211c079f05f002bc7a59bb38156d8207a609120142",
   storageClass: "managed-nfs-storage", storageSize: "20Gi", agentCaCertificateFile: "/app/runtime/agent-ca.crt",
   agentCaPrivateKeyFile: "/app/runtime/agent-ca.key",
 };

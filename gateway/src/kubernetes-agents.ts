@@ -150,7 +150,7 @@ function resources(agentId: string, userId: string, config: KubernetesAgentConfi
           spec: {
             automountServiceAccountToken: false,
             securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: { type: "RuntimeDefault" } },
-            containers: [{ name: "agent", image: config.image, imagePullPolicy: "IfNotPresent", ports: [{ name: "https", containerPort: 8000 }],
+            containers: [{ name: "agent", image: config.image, imagePullPolicy: config.image.includes("@sha256:") ? "Always" : "IfNotPresent", ports: [{ name: "https", containerPort: 8000 }],
               env: [
                 { name: "KADY_HOST", value: "0.0.0.0" }, { name: "KADY_PORT", value: "8000" },
                 { name: "KADY_AGENT_ID", value: agentId }, { name: "KADY_OWNER_USER_ID", value: userId },
