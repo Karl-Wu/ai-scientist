@@ -13,7 +13,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import fastifyCors from "@fastify/cors";
 import multipart from "@fastify/multipart";
-import Fastify, { type FastifyRequest } from "fastify";
+import Fastify, { type FastifyInstance, type FastifyHttpsOptions, type FastifyRequest, type FastifyServerOptions, type RawServerDefault } from "fastify";
+import type { Server } from "node:https";
 import { DEFAULT_PROJECT_ID, HOST, PORT, modalConfigured } from "./config.ts";
 import { isCorsOriginAllowed, isExposedBind } from "./cors.ts";
 import { registerRequestGuard } from "./request-guard.ts";
@@ -51,6 +52,7 @@ import { startAutomaticSkillSync } from "./agent/skills-sync.ts";
 import { modalJobManager } from "./modal/manager.ts";
 import { syncHelperVenv } from "./helpers-env.ts";
 import { configureHttpProxy } from "./http-proxy.ts";
+import { httpsOptions } from "./https-options.ts";
 
 function readCookie(req: FastifyRequest, name: string): string | undefined {
   const raw = req.headers.cookie;
@@ -81,7 +83,7 @@ function resolveProjectId(req: FastifyRequest): string {
 }
 
 export async function buildApp() {
-  const app = Fastify({
+  const options: FastifyServerOptions<RawServerDefault> = {
     logger: {
       level: process.env.LOG_LEVEL ?? "info",
       serializers: {
@@ -99,7 +101,11 @@ export async function buildApp() {
     // 5MB, see agent/prompt-images.ts); Fastify's default 1MB limit would
     // reject them.
     bodyLimit: 96 * 1024 * 1024,
-  });
+  };
+  const tls = httpsOptions();
+  const app: FastifyInstance = tls
+    ? Fastify({ ...options, https: tls } as FastifyHttpsOptions<Server>)
+    : Fastify(options);
 
   // Before CORS: a refused Host/Origin must not reach any handler, and a
   // preflight from a foreign page is refused outright (request-guard.ts).

@@ -144,7 +144,7 @@ export class OidcService {
         try {
           await this.onAuthenticated(userId);
         } catch (error) {
-          request.log.warn({ err: error }, "Local Agent provisioning failed");
+          request.log.warn({ err: error }, "Agent provisioning failed");
           return reply.code(503).send({ error: "agent_provisioning_failed" });
         }
       }

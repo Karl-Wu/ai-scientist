@@ -34,3 +34,20 @@ test("Workbench product code derives its fixed logout bridge", () => {
     oidc: { issuer: "http://localhost:9999", clientId: "DeepexiScience", scopes: "openid profile", environment: "test" },
   })), /productCode/);
 });
+
+test("Kubernetes API credentials are distinct from the Agent signing authority", () => {
+  const config = readConfig({}, () => JSON.stringify({
+    databaseUrl: "postgres://db/gateway",
+    agentToken: { publicKeys: JSON.stringify({ keys: [] }) },
+    kubernetes: { namespace: "kady-agents", image: "kady-agent:test", storageClass: "managed-nfs-storage",
+      agentCaCertificateFile: "runtime/agent-ca.crt", agentCaPrivateKeyFile: "runtime/agent-ca.key" },
+  }));
+  assert.match(config.kubernetes?.apiTokenFile ?? "", /serviceaccount[\\/]token$/);
+  assert.match(config.kubernetes?.apiCaFile ?? "", /serviceaccount[\\/]ca\.crt$/);
+  assert.match(config.kubernetes?.agentCaCertificateFile ?? "", /runtime[\\/]agent-ca\.crt$/);
+  assert.match(config.kubernetes?.agentCaPrivateKeyFile ?? "", /runtime[\\/]agent-ca\.key$/);
+  assert.throws(() => readConfig({}, () => JSON.stringify({
+    databaseUrl: "postgres://db/gateway", agentToken: { publicKeys: JSON.stringify({ keys: [] }) },
+    kubernetes: { namespace: "kady-agents", image: "kady-agent:test", storageClass: "managed-nfs-storage" },
+  })), /Agent CA certificate\/private-key paths/);
+});

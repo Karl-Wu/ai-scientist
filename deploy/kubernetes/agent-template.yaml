@@ -59,11 +59,14 @@ spec:
             - { name: KADY_PROJECTS_ROOT, value: "/data/projects" }
             - { name: KADY_PI_AGENT_DIR, value: "/data/pi-agent" }
             - { name: KADY_ENV_FILE, value: "/data/config/.env" }
+            - { name: KADY_TLS_CERT_FILE, value: "/var/run/kady/tls/tls.crt" }
+            - { name: KADY_TLS_KEY_FILE, value: "/var/run/kady/tls/tls.key" }
             - name: KADY_GATEWAY_PUBLIC_KEYS
               valueFrom: { secretKeyRef: { name: ${AGENT_ID}-gateway-public-keys, key: public-keys.json } }
           volumeMounts:
             - { name: data, mountPath: /data }
             - { name: tls, mountPath: /var/run/kady/tls, readOnly: true }
+            - { name: tmp, mountPath: /tmp/kady }
           readinessProbe:
             httpGet: { path: /health, port: https, scheme: HTTPS }
             initialDelaySeconds: 5
@@ -85,6 +88,8 @@ spec:
           persistentVolumeClaim: { claimName: ${AGENT_ID}-data }
         - name: tls
           secret: { secretName: ${AGENT_ID}-tls, defaultMode: 0400 }
+        - name: tmp
+          emptyDir: {}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

@@ -13,6 +13,7 @@ interface ConfigFile {
   agentCaFile?: unknown;
   localUserId?: unknown;
   localStateRoot?: unknown;
+  kubernetes?: unknown;
 }
 
 function optionalUrl(value: unknown, name: string, allowHttp = false) {
@@ -110,6 +111,42 @@ export function readConfig(env: NodeJS.ProcessEnv, readFile: (path: string) => s
   }
   const localStateRoot = env.KADY_LOCAL_STATE_ROOT?.trim() || file.localStateRoot || resolve("tmp/gateway-agents");
   if (typeof localStateRoot !== "string" || !localStateRoot.trim()) throw new Error("localStateRoot must be a non-empty directory");
+  let kubernetes: { namespace: string; image: string; storageClass: string; storageSize: string; apiUrl?: string; apiTokenFile: string; apiCaFile: string;
+    agentCaCertificateFile: string; agentCaPrivateKeyFile: string; gatewayNamespace: string } | undefined;
+  if (file.kubernetes !== undefined) {
+    if (!file.kubernetes || Array.isArray(file.kubernetes) || typeof file.kubernetes !== "object") throw new Error("kubernetes must be an object");
+    const input = file.kubernetes as Record<string, unknown>;
+    const namespace = input.namespace;
+    const image = input.image;
+    const storageClass = input.storageClass;
+    const storageSize = input.storageSize ?? "20Gi";
+    if (typeof namespace !== "string" || !/^[a-z0-9][a-z0-9-]{0,62}$/.test(namespace)
+      || typeof image !== "string" || !image.trim() || /\s/.test(image)
+      || typeof storageClass !== "string" || !storageClass.trim()
+      || typeof storageSize !== "string" || !/^\d+(?:\.\d+)?(?:Mi|Gi|Ti)$/.test(storageSize)) {
+      throw new Error("kubernetes requires a valid namespace, image, storageClass and storageSize");
+    }
+    if (input.apiUrl !== undefined && (typeof input.apiUrl !== "string" || !input.apiUrl.startsWith("https://"))) throw new Error("kubernetes.apiUrl must use HTTPS");
+    const apiTokenFile = input.apiTokenFile ?? "/var/run/secrets/kubernetes.io/serviceaccount/token";
+    const apiCaFile = input.apiCaFile ?? "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt";
+    const agentCaCertificateFile = input.agentCaCertificateFile;
+    const agentCaPrivateKeyFile = input.agentCaPrivateKeyFile;
+    const gatewayNamespace = input.gatewayNamespace ?? "kady-system";
+    if (typeof apiTokenFile !== "string" || !apiTokenFile.trim() || typeof apiCaFile !== "string" || !apiCaFile.trim()
+      || typeof agentCaCertificateFile !== "string" || !agentCaCertificateFile.trim()
+      || typeof agentCaPrivateKeyFile !== "string" || !agentCaPrivateKeyFile.trim()) {
+      throw new Error("kubernetes requires API credential paths and separate Agent CA certificate/private-key paths");
+    }
+    if (typeof gatewayNamespace !== "string" || !/^[a-z0-9][a-z0-9-]{0,62}$/.test(gatewayNamespace)) {
+      throw new Error("kubernetes.gatewayNamespace must be a valid namespace");
+    }
+    kubernetes = { namespace, image: image.trim(), storageClass: storageClass.trim(), storageSize,
+      apiUrl: typeof input.apiUrl === "string" ? input.apiUrl : undefined,
+      apiTokenFile: resolve(apiTokenFile), apiCaFile: resolve(apiCaFile),
+      agentCaCertificateFile: resolve(agentCaCertificateFile), agentCaPrivateKeyFile: resolve(agentCaPrivateKeyFile), gatewayNamespace };
+    if (!agentToken) throw new Error("kubernetes requires agentToken");
+  }
   return { database: { kind: "postgres" as const, url: databaseUrl, schema: databaseSchema }, port, host: host.trim(), publicOrigin, oidc, workbench, agentToken,
-    agentCaFile: typeof file.agentCaFile === "string" ? file.agentCaFile.trim() : undefined, localUserId, localStateRoot };
+    agentCaFile: typeof file.agentCaFile === "string" ? file.agentCaFile.trim() : undefined, localUserId, localStateRoot,
+    kubernetes: kubernetes ? { ...kubernetes, agentIssuer: agentToken?.issuer ?? "agent-gateway" } : undefined };
 }

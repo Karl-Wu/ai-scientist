@@ -4,6 +4,7 @@
   "host": "0.0.0.0",
   "port": 8080,
   "publicOrigin": "https://agent.example.com",
+  "agentCaFile": "/app/runtime/agent-ca.crt",
   "localUserId": "optional-legacy-localUserId-only-for-preserving-the-previous-single-user-data-directory",
   "localStateRoot": "tmp/gateway-agents",
   "agentToken": {
@@ -18,5 +19,17 @@
     "scopes": "openid profile",
     "productCode": "DeepexiScience",
     "environment": "test"
+  },
+  "kubernetes": {
+    "namespace": "kady-agents",
+    "gatewayNamespace": "kady-system",
+    "image": "registry.example.com/kady-agent:replace-with-digest",
+    "storageClass": "managed-nfs-storage",
+    "storageSize": "20Gi",
+    "apiUrl": "https://kubernetes-api.example.com:6443",
+    "apiTokenFile": "/app/runtime/kubernetes-token",
+    "apiCaFile": "/app/runtime/kubernetes-ca.crt",
+    "agentCaCertificateFile": "/app/runtime/agent-ca.crt",
+    "agentCaPrivateKeyFile": "/app/runtime/agent-ca.key"
   }
 }
