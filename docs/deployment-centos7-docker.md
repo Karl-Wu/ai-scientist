@@ -344,6 +344,10 @@ Gateway 通过内部 CA 请求 `https://agent-9d43d99dd6b0.kady-agents.svc:8000/
 
 **第二个用户 Agent 的启动失败与统一镜像：** `agent-3538bc3316ac-0` 的 PVC 已 Bound，但 Provider 的现有 K8s 配置仍使用旧 `kady-agent:6c3c6c3`，再次出现同一共享源码缺失。修正 Provider：配置的镜像含 `@sha256:` 时使用 `Always`，避免节点缓存覆盖修复；新的现场准备脚本固定为已实际启动验证的摘要 `sha256:baba1abc…20142`。已有配置文件不自动覆盖，需在本机提交推送、117 `git pull` 后，更新现有 Gateway 配置中的 Agent 镜像，并滚动 Gateway。再更新失败用户的 StatefulSet、删除旧 Pod，保留 PVC 和身份 Secrets，由 Provider 完成 HTTPS 就绪与登记。当前不降低 Agent 资源申请或指定节点。
 
+**实际配置修正结果：** 本机提交并推送 `4f7ca35`（`fix: pin new Agents to the verified image`），7 项 Kubernetes Agent 测试及类型检查通过。117 的系统 Git 因缺少 `libcurl-httpd24.so.4` 无法拉取，改用 Agent 镜像内 Git 执行同样的 `git pull --ff-only origin gateway`，服务器已同步至 `4f7ca35`。不是单独修改业务源码。
+
+现有 `deploy/runtime/gateway.kubernetes.config.json` 的 `kubernetes.image` 已改为上述不可变摘要，Gateway 配置 Secret 已更新并滚动完成；未重新生成或替换签名密钥、内部 CA。失败用户的 StatefulSet 改用同一 digest、`Always`，删除失败 Pod 后重建为 `1/1 Running`、零重启，原 PVC 和身份 Secret 均保留。Gateway 使用该内部 CA 访问第二个用户的私有 HTTPS `/health` 返回 200，随后通过同一 `AgentRegistry` 完成原用户路由登记。两个用户 Agent 当前均就绪，可重新登录 `http://10.201.0.117:31300` 验收各自项目空间。
+
 ## 当前待办
 
 - [x] 步骤 2：独立 PostgreSQL 容器与数据卷。
