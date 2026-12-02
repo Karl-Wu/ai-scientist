@@ -1,6 +1,6 @@
 /**
- * Seed the pinned plugin's prompts and complete skill trees into a project,
- * and carry unchanged copies forward when the plugin is upgraded.
+ * Seed the pinned plugin's prompts and skill trees and carry unchanged copies
+ * forward when their shipped content changes.
  *
  * `.kady/subagent-resources.json` records the plugin version and the hash of
  * each file as Kady last wrote it. On a new plugin version a file that still
@@ -71,9 +71,20 @@ function readMarker(file: string): Marker | "legacy" | undefined {
     : "legacy";
 }
 
+/** Locate the package root even when the exported entry lives in a subdirectory. */
+export function subagentsPackageDir(): string {
+  let dir = path.dirname(createRequire(import.meta.url).resolve("pi-subagents"));
+  while (!fs.existsSync(path.join(dir, "package.json"))) {
+    const parent = path.dirname(dir);
+    if (parent === dir) throw new Error("pi-subagents package.json not found");
+    dir = parent;
+  }
+  return dir;
+}
+
 export function seedSubagentResources(paths: ProjectPaths): void {
   const markerFile = path.join(paths.kadyDir, "subagent-resources.json");
-  const packageDir = path.dirname(createRequire(import.meta.url).resolve("pi-subagents"));
+  const packageDir = subagentsPackageDir();
   const plugin = String(JSON.parse(fs.readFileSync(path.join(packageDir, "package.json"), "utf8")).version);
   const previous = readMarker(markerFile);
   if (previous !== undefined && previous !== "legacy" && previous.plugin === plugin) return;

@@ -88,17 +88,17 @@ export function makeSubagentControlExtension(projectId: string): ExtensionFactor
       const packages = path.resolve(import.meta.dirname, "../../pi-packages");
       const webEntry = path.resolve(webAccessPackageDir(), JSON.parse(fs.readFileSync(path.join(webAccessPackageDir(), "package.json"), "utf8")).pi.extensions[0]);
       const required = registerRequiredChildExtensions({ sessionId, extensions: [
-        ...["kady-guard", "kady-notebook", "kady-modal", "kady-pdf-annotations", "kady-child-runtime"].map((id) => ({ id, path: path.join(packages, id, "index.ts") })),
+        ...["kady-guard", "kady-modal", "kady-pdf-annotations", "kady-child-runtime"].map((id) => ({ id, path: path.join(packages, id, "index.ts") })),
         { id: "pi-web-access", path: fs.statSync(webEntry).isDirectory() ? path.join(webEntry, "index.js") : webEntry },
       ] });
       disposers.push(() => required.dispose());
       disposers.push(registerBackgroundWorkProvider({ name: `kady-modal:${projectId}:${sessionId}`,
-        // Matched and reported under the plugin's identity (the session file):
-        // under the bare session id no query ever matched, so bg_wait could not
-        // see this session's Modal jobs.
+        // Match either identity Pi supplies for this session. Report an identity
+        // from the snapshot so Pi retains the item in its scoped result.
         listActiveWork(context) {
-          const owner = pluginSessionId ?? sessionId;
-          if (context?.sessionId !== owner) return [];
+          if (!context) return [];
+          const owner = [pluginSessionId ?? sessionId, sessionId].find((id) => context.sessionIds.includes(id));
+          if (!owner) return [];
           return modalJobManager.list(projectId, { sessionId }).filter((job) => !isTerminalModalState(job.state)).map((job) => ({ id: `modal:${job.id}`, sessionId: owner }));
         },
       }));

@@ -187,12 +187,18 @@ function buildManagedKeys(): ManagedKey[] {
   const keys = [...BASE_MANAGED_KEYS];
   const byEnv = new Map(keys.map((k) => [k.envVar, k] as const));
   const runtimeTargets = new Map<string, string[]>();
+  function selectEnvOnSave(envVar: string, providerId: string) {
+    const targets = runtimeTargets.get(envVar) ?? [];
+    targets.push(providerId);
+    runtimeTargets.set(envVar, targets);
+  }
   for (const provider of DIRECT_PROVIDERS) {
     if (provider.keyEnvVar) {
       if (!byEnv.has(provider.keyEnvVar)) {
+        const id = provider.keyCredentialId ?? provider.id;
         const entry: ManagedKey = {
-          id: provider.id,
-          bodyField: providerKeyBodyField(provider.id),
+          id,
+          bodyField: providerKeyBodyField(id),
           envVar: provider.keyEnvVar,
           secret: true,
         };
@@ -200,16 +206,15 @@ function buildManagedKeys(): ManagedKey[] {
         byEnv.set(provider.keyEnvVar, entry);
       }
       if (provider.runtimeKey) {
-        const targets = runtimeTargets.get(provider.keyEnvVar) ?? [];
-        targets.push(provider.id);
-        runtimeTargets.set(provider.keyEnvVar, targets);
+        selectEnvOnSave(provider.keyEnvVar, provider.id);
       }
     }
     for (const field of provider.extraEnv) {
+      if (field.fallbackCredentialId) selectEnvOnSave(field.envVar, provider.id);
       if (byEnv.has(field.envVar)) continue;
       const entry: ManagedKey = {
-        id: field.envVar,
-        bodyField: field.envVar,
+        id: field.fallbackCredentialId ?? field.envVar,
+        bodyField: field.fallbackCredentialId ? providerKeyBodyField(field.fallbackCredentialId) : field.envVar,
         envVar: field.envVar,
         secret: field.secret,
       };

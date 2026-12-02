@@ -1,10 +1,8 @@
 /**
- * pi-subagents (0.77+) wakes an idle parent with a fixed user prompt after
- * appending a hidden completion notice. The prompt is addressed to the model,
- * so the chat, its reload, exports and snapshots never show it as a message
- * the user wrote.
+ * Current notices wake the parent as custom messages. Existing chat histories
+ * also contain the legacy synthetic user prompt, which remains hidden.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -41,12 +39,18 @@ const assistant = (text: string, timestamp: number) => ({
 });
 
 describe("pi-subagents parent wake", () => {
-  it("matches the wake prompt of the installed package", async () => {
-    const { PARENT_WAKE_TEXT: upstream } = await import(
+  it("wakes an idle parent with a custom message", async () => {
+    const { createParentWake } = await import(
       pathToFileURL(path.join(subagentsPackageDir(), "src/shared/parent-wake.js")).href
     );
-    expect(PARENT_WAKE_TEXT).toBe(upstream);
-    expect(isParentWake(`${upstream}\n`)).toBe(true);
+    const pi = { sendMessage: vi.fn(), sendUserMessage: vi.fn() };
+    const wake = createParentWake(pi);
+    wake.bindSession({ isIdle: () => true, sessionManager: { getSessionId: () => "parent" } });
+    const notice = { customType: "subagent-notify", content: "A background result is ready.", display: true };
+    wake.sendMessage(notice, { triggerTurn: true });
+    expect(pi.sendMessage).toHaveBeenCalledExactlyOnceWith(notice, { triggerTurn: true });
+    expect(pi.sendUserMessage).not.toHaveBeenCalled();
+    expect(isParentWake(`${PARENT_WAKE_TEXT}\n`)).toBe(true);
     expect(isParentWake("Inspect subagent updates above.")).toBe(false);
   });
 

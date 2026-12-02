@@ -98,7 +98,7 @@ function providerFields(definition: DirectProviderDefinition): DirectProviderFie
     push(definition.keyEnvVar, {
       label: definition.keyLabel,
       secret: true,
-      required: definition.extraEnv.every((f) => !f.required) && definition.runtimeKey,
+      required: definition.extraEnv.every((f) => !f.required && !f.fallbackCredentialId) && definition.runtimeKey,
       placeholder: definition.keyPlaceholder,
       isKey: true,
     });

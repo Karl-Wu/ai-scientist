@@ -74,6 +74,34 @@ describe("provider catalogue covers Pi's built-in providers", () => {
     }
   });
 
+  it("resolves both GPT-6.2 models on each supported Pi provider", () => {
+    const registry = getModelRegistry();
+    for (const provider of ["openai", "openai-codex", "azure"]) {
+      for (const id of ["gpt-6.2-sol", "gpt-6.2-astra"]) {
+        expect(resolveModel(`${provider}/${id}`, registry)).toMatchObject({ provider, id });
+      }
+    }
+  });
+
+  it.each([
+    ["qwen-token-plan", "QWEN_TOKEN_PLAN_TEAM_API_KEY", "QWEN_TOKEN_PLAN_API_KEY"],
+    ["qwen-token-plan-cn", "QWEN_TOKEN_PLAN_TEAM_CN_API_KEY", "QWEN_TOKEN_PLAN_CN_API_KEY"],
+    ["qwen-token-plan-individual", "QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY", "QWEN_TOKEN_PLAN_API_KEY"],
+    ["qwen-token-plan-individual-cn", "QWEN_TOKEN_PLAN_INDIVIDUAL_CN_API_KEY", "QWEN_TOKEN_PLAN_CN_API_KEY"],
+  ])("uses the dedicated credential for %s and falls back to its shared regional key", async (id, dedicated, shared) => {
+    vi.stubEnv(dedicated, undefined);
+    vi.stubEnv(shared, "test-shared-qwen-key");
+    try {
+      expect((await runtime.getAuth(id)).auth?.apiKey).toBe("test-shared-qwen-key");
+      vi.stubEnv(dedicated, "test-plan-qwen-key");
+      expect((await runtime.getAuth(id)).auth?.apiKey).toBe("test-plan-qwen-key");
+      expect(credentialFieldFor(dedicated)).toBeDefined();
+      expect(credentialFieldFor(shared)).toBeDefined();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("declares env vars Pi actually reads: setting them configures the provider", async () => {
     // Pi resolves API keys from process.env live, so the catalogue's variables
     // can be verified end to end through the real runtime: with only the
@@ -189,7 +217,7 @@ describe("direct provider model resolution", () => {
   const registry = getModelRegistry();
 
   it.each([
-    ["groq/llama-3.3-70b-versatile", "groq", "llama-3.3-70b-versatile"],
+    ["groq/openai/gpt-oss-120b", "groq", "openai/gpt-oss-120b"],
     ["huggingface/MiniMaxAI/MiniMax-M2", "huggingface", "MiniMaxAI/MiniMax-M2"],
     [
       "fireworks/accounts/fireworks/models/deepseek-v4p1-flash",
@@ -197,12 +225,12 @@ describe("direct provider model resolution", () => {
       "accounts/fireworks/models/deepseek-v4p1-flash",
     ],
     [
-      "cloudflare-workers-ai/@cf/deepseek-ai/deepseek-v4-flash-0731",
+      "cloudflare-workers-ai/@cf/deepseek-ai/deepseek-v4.1-flash-1017",
       "cloudflare-workers-ai",
-      "@cf/deepseek-ai/deepseek-v4-flash-0731",
+      "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
     ],
     ["mistral/codestral-latest", "mistral", "codestral-latest"],
-    ["openai/gpt-4", "openai", "gpt-4"],
+    ["openai/gpt-4.1", "openai", "gpt-4.1"],
   ])("resolves %s with the id kept verbatim after the prefix", (ref, provider, id) => {
     const model = resolveModel(ref, registry);
     expect(model.provider).toBe(provider);
@@ -294,7 +322,7 @@ describe("direct provider authentication", () => {
 
   it("points at the right Settings tab when unconfigured", async () => {
     await expect(
-      assertModelAuthentication(resolveModel("groq/llama-3.3-70b-versatile", registry), none as Runtime),
+      assertModelAuthentication(resolveModel("groq/openai/gpt-oss-120b", registry), none as Runtime),
     ).rejects.toThrowError(/Groq is not configured\. Add an API key under Settings → Providers/);
     await expect(
       assertModelAuthentication(resolveModel("anthropic/claude-opus-4-8", registry), none as Runtime),

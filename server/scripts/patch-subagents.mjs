@@ -1,14 +1,71 @@
 /** Minimal host seams for the exact pinned plugin. Fail on upstream drift.
- * Never patch the SDK or change behavior outside a Kady-hosted process. */
+ * Kady loads the shipped JS modules so the extension, its public APIs and its
+ * background runners all use the audited host seams. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
+
+function packageRoot() {
+  let dir = path.dirname(require.resolve('pi-subagents'));
+  for (;;) {
+    const manifest = path.join(dir, 'package.json');
+    if (fs.existsSync(manifest)) {
+      const pkg = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+      if (pkg.name === 'pi-subagents') return { dir, manifest, pkg };
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) throw new Error('pi-subagents package.json not found');
+    dir = parent;
+  }
+}
+
+function useAuditedModules(root, pkg) {
+  // 0.90.0 publishes a bundled extension and public API alongside its intact
+  // JS module tree. Route both surfaces through that same tree: mixing them
+  // would let the live extension bypass source patches or split module state.
+  const apiEntries = [
+    'agents', 'background-work', 'capability-ceiling', 'child-tool-plan',
+    'control-channel', 'delegation', 'external-job-provider', 'external-runs',
+    'inspectors', 'intercom-bridge', 'preflight', 'project-panes',
+    'required-child-extensions', 'shared-types', 'workflow-resources',
+  ];
+  const entries = [
+    ['.', './index.js', './bundle/index.js'],
+    ...apiEntries.map((name) => [`./${name}`, `./src/api/${name}.js`, `./bundle/${name}.js`]),
+  ];
+  if (Object.keys(pkg.exports ?? {}).length !== entries.length) {
+    throw new Error('pi-subagents export surface changed');
+  }
+  let changed = false;
+  for (const [name, source, bundle] of entries) {
+    const entry = pkg.exports[name];
+    if (!entry || Object.keys(entry).length !== 2 || entry.types !== source.replace(/\.js$/, '.d.ts') ||
+        (entry.default !== bundle && entry.default !== source) || !fs.existsSync(path.join(root, source))) {
+      throw new Error(`pi-subagents compatibility entry changed: ${name}`);
+    }
+    if (entry.default !== source) {
+      entry.default = source;
+      changed = true;
+    }
+  }
+  const extensions = pkg.pi?.extensions;
+  if (!Array.isArray(extensions) || extensions.length !== 1 ||
+      !['./bundle/index.js', './index.js'].includes(extensions[0])) {
+    throw new Error('pi-subagents extension entry changed');
+  }
+  if (extensions[0] !== './index.js') {
+    extensions[0] = './index.js';
+    changed = true;
+  }
+  return changed;
+}
+
 export function patchSubagents() {
-  const root = path.dirname(require.resolve('pi-subagents'));
-  const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
-  if (version !== '0.78.0') throw new Error(`Review Kady subagent host seams before using pi-subagents ${version}`);
+  const { dir: root, manifest, pkg } = packageRoot();
+  if (pkg.version !== '0.90.0') throw new Error(`Review Kady subagent host seams before using pi-subagents ${pkg.version}`);
+  const manifestChanged = useAuditedModules(root, pkg);
   const patches = [
     ['src/runs/background/scheduled-runs.js', 'function scheduleBelongsToSession(schedule, ctx) {', `// KADY_HOST_SCHEDULE_OWNER_V1: project timers belong to the durable resident.
 // Explicit session-only schedules retain Pi's original ownership semantics.
@@ -35,11 +92,11 @@ function scheduleBelongsToSession(schedule, ctx) {`, 'KADY_HOST_SCHEDULE_OWNER_V
     ['src/runs/background/scheduled-runs.js', '        if (planned === undefined || schedule.paused)', `        // KADY_HOST_SCHEDULE_FIRE_V1: ownership may have changed since arming.
         if (planned === undefined || schedule.paused || !kadyScheduleTimerOwner(schedule, this.requireContext(store)))`, 'KADY_HOST_SCHEDULE_FIRE_V1'],
     ['src/extension/index.js', `            if (!ctx.hasUI)
-                await drainOutstandingWork({ state, events: pi.events, hasPendingSupervisorRequest: supervisorChannel.hasPendingRequests }).then(resultWatcher.deliverPendingResults);`, `            // KADY_HOST_NO_DRAIN_V1: Kady chat sessions are headless only to Pi. The
+                await drainOutstandingWork({ state, events: pi.events, hasPendingSupervisorRequest: supervisorChannel.hasPendingRequests, timeoutMs: resolveConfigDefaultTimeoutMs(config.timeoutMs) }).then(resultWatcher.deliverPendingResults);`, `            // KADY_HOST_NO_DRAIN_V1: Kady chat sessions are headless only to Pi. The
             // backend outlives the turn and adopts completion notices as system runs,
             // so draining here would keep the user's run open until all work ends.
             if (!ctx.hasUI && !(process.env.KADY_SUBAGENT_HOST_MODULE && globalThis.__kadyInteractiveSessions?.has(state.currentSessionId)))
-                await drainOutstandingWork({ state, events: pi.events, hasPendingSupervisorRequest: supervisorChannel.hasPendingRequests }).then(resultWatcher.deliverPendingResults);`, 'KADY_HOST_NO_DRAIN_V1'],
+                await drainOutstandingWork({ state, events: pi.events, hasPendingSupervisorRequest: supervisorChannel.hasPendingRequests, timeoutMs: resolveConfigDefaultTimeoutMs(config.timeoutMs) }).then(resultWatcher.deliverPendingResults);`, 'KADY_HOST_NO_DRAIN_V1'],
     ['src/extension/index.js', '    let refreshResultDelivery = () => { };', `    // KADY_HOST_SCHEDULE_EVENT_V1: scoped to this extension/session event bus.
     if (process.env.KADY_SUBAGENT_HOST_MODULE) {
         const off = pi.events.on("kady:schedules:refresh", () => scheduledRunManager.kadyRefresh());
@@ -153,5 +210,6 @@ export const SCHEDULED_RUN_ACTIONS = [`, 'KADY_HOST_SCHEDULE_IMPORT_V1'],
     composed.set(write.target, current.replace(write.before, write.after));
   }
   for (const [target, text] of composed) fs.writeFileSync(target, text);
+  if (manifestChanged) fs.writeFileSync(manifest, `${JSON.stringify(pkg, null, 2)}\n`);
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) patchSubagents();
