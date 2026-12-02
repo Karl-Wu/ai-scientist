@@ -1,0 +1,5 @@
+test/
+dev/
+prod/
+*.local.*
+**/values.*.yaml

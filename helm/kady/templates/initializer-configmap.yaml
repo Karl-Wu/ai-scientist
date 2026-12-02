@@ -1,0 +1,16 @@
+{{- $existing := lookup "v1" "ConfigMap" .Release.Namespace (printf "%s-gateway" (include "kady.fullname" .)) -}}
+{{- $initialized := dig "data" "agent-ca.key" "" $existing -}}
+{{- if and .Values.gateway.initialize.enabled (not $initialized) -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "kady.fullname" . }}-initializer
+  namespace: {{ .Release.Namespace }}
+  annotations: { "helm.sh/hook": pre-install,pre-upgrade, "helm.sh/hook-weight": "5", "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded }
+  labels: {{- include "kady.componentLabels" (dict "name" "kady-initializer" "component" "initializer" "Chart" .Chart "Release" .Release) | nindent 4 }}
+data:
+  prepare-provider.mjs: |
+{{ .Files.Get "files/prepare-provider.mjs" | nindent 4 }}
+  gateway.config.json: |
+{{ include "kady.gatewayConfig" . | nindent 4 }}
+{{- end }}

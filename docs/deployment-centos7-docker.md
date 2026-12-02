@@ -356,6 +356,26 @@ Gateway 通过内部 CA 请求 `https://agent-9d43d99dd6b0.kady-agents.svc:8000/
 
 两个受影响 StatefulSet 的 `KADY_ALLOWED_ORIGINS` 已改为 `http://10.201.0.117:31300`，删除旧 Pod 后均就绪，PVC 不变。以各自用户的短期令牌请求私有 HTTPS `/projects`，两个 Agent 均返回 200，各自仅包含 `Default`。运行中的 Provider 已修复，后续新用户将继承公开来源，而非 localhost 默认值。
 
+**全量试点数据重置（2026-12-02，已由部署负责人确认）：** 为重新验证全新用户开通，已停止 Gateway，删除 `kady-agents` 中 4 个 Kady 用户的 StatefulSet、Pod、Service、身份 Secret、NetworkPolicy 和 PVC；同时物理清空 `kady_gateway` 的用户、OIDC 身份、登录会话、Agent 注册与归属、登录/退出事务记录。表结构、迁移记录、OIDC 配置、签名密钥、内部 CA、Gateway/Web 部署及 PostgreSQL 数据卷均保留。
+
+该命名空间没有其他 StatefulSet、Service 或 PVC，删除使用 Kady 专属 `app.kubernetes.io/name=kady-agent` 标签，不涉及集群内其他产品。因存储类的回收策略为 `Retain`，删除 PVC 后继续删除了对应的 4 个 Released PV。此操作不可恢复，原有项目、对话、上传文件、技能、个人默认设置及模型凭证均已清除。Gateway 已恢复为 1 个就绪副本，Pod 内 `/readyz` 返回 200，`kady-agents` 中 Kady 用户资源为 0。下一次登录将创建新的内部用户和空 Agent 存储。
+
+**Helm Chart（2026-12-02，尚未切换部署）：** 新增 `helm/kady` 与 `helm/test/values.yaml`，沿用参考项目的 Chart/环境参数分离方式，保持现有 `kady-web`、`kady-gateway`、PostgreSQL Service/Endpoints 和 Provider RBAC 名称及 Deployment 选择器。按部署负责人确认，完整 Gateway JSON（数据库密码、OIDC 配置和签名材料）与 CA 均通过 `--set-file` 进入 ConfigMap，挂载到 `/app/config/` 和 `/app/runtime/`；ConfigMap 不加密，需保护 Helm release、配置文件和集群读取权限。用户 Agent 的叶子证书及公钥仍由 Provider 创建为 Kubernetes Secret，不属于主站业务配置。
+
+使用 117 的现有配置执行了 Helm lint、完整 template 和 `kubectl apply --dry-run=server`：所有 10 个资源均通过服务端预检，现有 Deployment 的不可变 selector 保持兼容。验证了公开入口不一致会被模板校验拒绝；未运行实际 `helm upgrade`，当前服务仍使用原有清单及 Secret，Gateway 镜像和 Gateway 业务代码未改动。正式上线入口为 `helm/README.md` 中的单条 `helm upgrade --install` 命令。
+
+首次初始化脚本已迁入 `helm/prepare-provider.mjs`，仍生成到受限的 `deploy/runtime/`。旧 `deploy/kubernetes/prepare-provider.mjs` 不再保留；已有配置不重复初始化，117 的现有文件路径和 Helm 安装参数不变。
+
+`deploy/kubernetes/` 中的手工共享服务清单、静态 Agent 模板和模板渲染脚本已按部署负责人确认移除。当前自动 Agent 创建只使用 `gateway/src/kubernetes-agents.ts`，不依赖这些 YAML。Helm Chart、初始化脚本、运行手册保留完整部署路径；历史实施记录中的旧路径只用于还原当时的操作，不再作为现行命令。
+
+**Helm 自动初始化（尚未切换线上部署）：** 新环境不再要求手动执行 `prepare-provider`。初始化源脚本打包在 Chart 内，首次安装创建专用 ServiceAccount、最小 ConfigMap 读写权限和一次性 Job，生成内部 CA、签名密钥及完整 JSON 后更新 Gateway ConfigMap；Gateway 的 init 容器等待 CA 完整后启动。后续升级不重新生成。已有环境使用 `gateway.initialize.enabled=false` 并传入原完整配置和 CA，避免覆盖。生成任务包含 Node 和 OpenSSL，不依赖 CentOS 7 宿主机运行库。
+
+**Helm 包自包含（2026-12-02）：** 按部署负责人确认，数据库、OIDC、公开入口、镜像、存储等配置全部以普通 YAML 字段放在 `helm/test/values.yaml`，初始化源程序也位于 Chart 内。部署只需 Chart 和环境 values，不再引用 `deploy/runtime/`、`--set-file` 或 Helm 目录外文件。首次生成的 CA 和签名密钥写入 ConfigMap，后续升级通过 Helm lookup 复用。真实密码仅写入本地 values，未写入本文档；ConfigMap 与 Helm release 均不加密。
+
+**隔离安装验证：** 在独立命名空间和测试入口完成安装与后续升级，Web/Gateway 均为 `1/1 Running`；`/livez`、`/readyz` 和公开登录入口均返回 200，Agent 命名空间可创建工作负载、共享命名空间不可创建。初始化改为前置 Hook：先创建/更新 Gateway ConfigMap，再按已有 CA 判断是否初始化。已验证签名私钥逐字不变、CA 规范化指纹一致，升级后无残留初始化 Job；原始 PEM 的换行格式变化不改变密钥或证书内容。初始化及等待容器使用含 Node/OpenSSL 的 Agent 镜像，Kubernetes API 请求设置 `NO_PROXY`，避免环境代理误转发。隔离资源已清理，正式 `kady-system` 未切换 Helm release。
+
+**数据库直连简化（2026-12-02）：** 移除 `database.internalServiceName`、`database.internalPort` 与整个 `database.externalEndpoint` 配置。Gateway 首次配置和升级都统一使用 `database.host:database.port`；test 直接连接 `10.201.0.117:55432`，Chart 不再创建数据库 Service/Endpoints。独立命名空间实测 `/readyz` 为 200，且只有 Web/Gateway 两个 Service。保留旧 `externalEndpoint` 时模板会明确报错，避免忽略配置。
+
 ## 当前待办
 
 - [x] 步骤 2：独立 PostgreSQL 容器与数据卷。

@@ -1,0 +1,19 @@
+Kady is being installed in {{ .Release.Namespace }}.
+
+Web: {{ .Values.gateway.publicOrigin }}
+Agents: created on first login in {{ .Values.agentsNamespace }}.
+
+Check shared services:
+  kubectl -n {{ .Release.Namespace }} get pods,svc
+  kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "kady.fullname" . }}-gateway
+  kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "kady.fullname" . }}-web
+
+Workbench callbacks:
+  {{ .Values.gateway.publicOrigin }}/auth/callback
+  {{ .Values.gateway.publicOrigin }}/auth/logout-complete
+
+Keep the existing signing key in the ConfigMap across upgrades. Do not
+regenerate it while users have existing Agents.
+
+On a new installation, the initializer Job generates the Agent CA and signing
+key before Gateway starts. No local prepare-provider command is required.

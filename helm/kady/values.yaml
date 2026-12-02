@@ -1,0 +1,65 @@
+nameOverride: ""
+fullnameOverride: ""
+agentsNamespace: kady-agents
+imagePullSecrets: []
+
+web:
+  image:
+    repository: deploy.deepexi.com/onefastdata/kady-web
+    tag: "6159134"
+    pullPolicy: IfNotPresent
+  replicas: 1
+  service: { type: NodePort, port: 3000, nodePort: 31300 }
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: "1", memory: 1Gi }
+
+gateway:
+  image:
+    repository: deploy.deepexi.com/onefastdata/kady-gateway
+    tag: "0abb144"
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 8080
+  publicOrigin: "http://10.201.0.117:31300"
+  nodeEnv: development
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: "1", memory: 512Mi }
+  # Populated from the structured environment values by the chart.
+  config: |
+    {}
+  # Automatically initialized on first install. Persisted in the ConfigMap.
+  caCertificate: ""
+  caPrivateKey: ""
+  initialize:
+    enabled: true
+    image:
+      repository: deploy.deepexi.com/onefastdata/kady-agent
+      tag: "9ac7239"
+      pullPolicy: IfNotPresent
+    storageClass: managed-nfs-storage
+    storageSize: 20Gi
+    agentImage: deploy.deepexi.com/onefastdata/kady-agent@sha256:baba1abc92452182dffab3211c079f05f002bc7a59bb38156d8207a609120142
+
+database:
+  host: 10.201.0.117
+  port: 55432
+  name: kady_gateway
+  user: kady_gateway
+  password: replace-at-deploy-time
+  schema: kady_gateway
+
+serviceAccount: { create: true, name: "" }
+oidc:
+  issuer: https://workbench-test.deepexios.cn
+  clientId: DeepexiScience
+  clientSecret: ""
+  scopes: "openid profile"
+  productCode: DeepexiScience
+  environment: test
+networkPolicy:
+  # Enable only after verifying that the CNI enforces NetworkPolicy.
+  enabled: false
+  dnsNamespace: kube-system
+  dnsPodLabels: { k8s-app: kube-dns }

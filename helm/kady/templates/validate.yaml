@@ -1,0 +1,21 @@
+{{- $config := include "kady.gatewayConfig" . | fromJson -}}
+{{- if or (not (kindIs "map" $config)) (ne (get $config "host" | default "") "0.0.0.0") -}}
+{{- fail "Gateway configuration must have host=0.0.0.0" -}}
+{{- end -}}
+{{- if ne (int (get $config "port" | default 0)) (int .Values.gateway.port) -}}
+{{- fail "gateway.port must equal the rendered Gateway configuration port" -}}
+{{- end -}}
+{{- $existing := lookup "v1" "ConfigMap" .Release.Namespace (printf "%s-gateway" (include "kady.fullname" .)) -}}
+{{- $caCertificate := .Values.gateway.caCertificate | default (dig "data" "agent-ca.crt" "" $existing) -}}
+{{- $caPrivateKey := .Values.gateway.caPrivateKey | default (dig "data" "agent-ca.key" "" $existing) -}}
+{{- if or (not $caCertificate) (not $caPrivateKey) -}}
+{{- if and (not .Values.gateway.initialize.enabled) (or (not $caCertificate) (not $caPrivateKey)) -}}
+{{- fail "First installation requires gateway.initialize.enabled=true" -}}
+{{- end -}}
+{{- end -}}
+{{- if and (eq .Values.gateway.nodeEnv "production") (not (hasPrefix "https://" .Values.gateway.publicOrigin)) -}}
+{{- fail "production gateway.publicOrigin must use HTTPS" -}}
+{{- end -}}
+{{- if hasKey .Values.database "externalEndpoint" -}}
+{{- fail "database.externalEndpoint is no longer supported; set database.host and database.port to the reachable PostgreSQL address" -}}
+{{- end -}}

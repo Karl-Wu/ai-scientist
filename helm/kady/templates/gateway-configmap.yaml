@@ -1,0 +1,22 @@
+{{- $config := include "kady.gatewayConfig" . | fromJson -}}
+{{- $name := include "kady.fullname" . -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-gateway
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "kady.componentLabels" (dict "name" "kady-gateway" "component" "configuration" "Chart" .Chart "Release" .Release) | nindent 4 }}
+data:
+  gateway.config.json: |
+{{ $config | toPrettyJson | nindent 4 }}
+{{- $existing := lookup "v1" "ConfigMap" .Release.Namespace (printf "%s-gateway" $name) -}}
+{{- $caCertificate := .Values.gateway.caCertificate | default (dig "data" "agent-ca.crt" "" $existing) -}}
+{{- $caPrivateKey := .Values.gateway.caPrivateKey | default (dig "data" "agent-ca.key" "" $existing) -}}
+{{- if $caCertificate }}
+  agent-ca.crt: |
+{{ $caCertificate | nindent 4 }}
+{{- end }}
+{{- if $caPrivateKey }}
+  agent-ca.key: |
+{{ $caPrivateKey | nindent 4 }}
+{{- end }}

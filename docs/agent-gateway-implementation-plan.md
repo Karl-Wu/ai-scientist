@@ -56,7 +56,7 @@ D1 的真实 Workbench 登录和双账号项目列表已验收。D2 的真实 mu
 
 E2 的本地每用户目录与 `KADY_ENV_FILE` 已接通，`server/test/credentials-env-injection.test.ts` 验证不同用户的凭证文件互不污染，保存、更新、清除后冷加载符合预期，个人默认设置与技能目录独立。Pod 重建后 OAuth、默认模型、技能与旧对话的完整验收仍属于 F3。
 
-E1 模板位于 `deploy/kubernetes/`。`node render-agents.mjs` 从同一完整模板渲染 A/B，校验独立 PVC、Service 选择器、用户归属、单副本、探针、资源限制和双向网络策略。模板要求未来的 Agent HTTPS 镜像；本机无 Docker/kubectl，未执行真实集群渲染、网络插件验证或部署，不能代替 E3。
+E1 原静态模板位于 `deploy/kubernetes/`，已从现行部署中移除。后续共享 Web/Gateway 使用 `helm/kady` 部署，用户 Agent 由 `gateway/src/kubernetes-agents.ts` 动态生成，并校验独立 PVC、Service 选择器、用户归属、单副本、探针、资源限制和网络策略。历史模板检查不能代替真实集群验收。
 - [ ] **E3 部署双用户试点环境**（A3、B4、C3、D1、D3、E1、E2）。准备证书、数据库、两个 IdP 测试账号和存储类，登记实例并配置真实入口；验证两用户均能登录，未就绪的实例返回明确错误。
 
 ### F · 验收与发布
@@ -75,7 +75,7 @@ E1 模板位于 `deploy/kubernetes/`。`node render-agents.mjs` 从同一完整�
 | 2. 接入登录和实例注册表 | 1 | 建立 PostgreSQL 迁移，记录内部用户、OIDC 身份、可撤销登录会话、Agent 归属及部署引用。对 `(issuer, subject)` 和首期一人一实例的归属关系设唯一约束。实现登录、回调、注销和受限的运维登记命令。 | 两个试点账号分别绑定私有 Service。重复登记不会产生第二条归属，未登记账号得到明确提示。注销后旧 Cookie 无法再发起 API 请求。 |
 | 3. 建立 Gateway 到 Agent 的身份校验 | 1；联调需 2 | Gateway 根据当前会话选取 Agent，剥离客户端身份头与网关 Cookie，经 TLS 发出短期签名令牌。托管 Agent 在业务路由前核验签名、签发者、有效期及部署时配置的用户 ID、Agent ID。私钥只交给 Gateway，制定公钥轮换步骤。 | 正确归属可访问；过期令牌、错误用户、错误实例均被拒绝。注册表误将 A 指向 B 时，B 拒绝请求。 |
 | 4. 接通现有 Web App 与流式代理 | 2、3 | 托管版构建 `web/` 时设置 `NEXT_PUBLIC_ADK_API_URL=/api/kady`。入口将页面交给 Next.js，将认证和 API 路径直接交给 Gateway。实现登录过期提示、Cookie 和 CSRF 防护，保留项目选择、查询参数、流式响应及文件请求语义。 | 浏览器能登录、选择项目、上传下载文件并逐帧收到 SSE。断线后通过已有 Run 状态接口接回原 Run；代理不会重发启动 Run 的 POST。 |
-| 5. 部署两套私有 Agent 并持久化 | 1；身份验证需 3 | 在建议的 `deploy/kubernetes/` 提供可重复使用的模板，手工部署两套 Agent、私有 Service 和独立 PVC。配置默认拒绝的网络策略、必要出站、资源限制和探针。升级采用单写者策略。 | 两套实例不能互访或挂载对方数据；Gateway 可通过受信 TLS 连接各自的 Service DNS。重建任一 Pod 后，通过下述持久化验收。 |
+| 5. 部署两套私有 Agent 并持久化 | 1；身份验证需 3 | 使用 `helm/kady` 部署共享服务；Gateway Provider 为两位用户创建私有 Agent、Service 和独立 PVC。配置默认拒绝的网络策略、必要出站、资源限制和探针。升级采用单写者策略。 | 两套实例不能互访或挂载对方数据；Gateway 可通过受信 TLS 连接各自的 Service DNS。重建任一 Pod 后，通过下述持久化验收。 |
 | 6. 端到端验收与试点发布 | 4、5 | 经实际 TLS 入口运行下列验收用例，记录结果和版本。先开放试点账号，监测登录失败、路由失败、SSE 中断及就绪状态。日志排除凭证、文件内容和对话正文。 | 全部验收项通过，完成一次升级和回退演练，再扩大用户范围。 |
 
 **并行安排。** 服务配置契约确定后，可同时开发登录与注册表、Agent 验签和 Kubernetes 模板。流式代理先用模拟上游验证，最终以真实入口和两个用户实例联调为准。

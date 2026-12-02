@@ -95,3 +95,4 @@ CLAUDE.md
 /platform.env
 /run/
 /gateway/tmp/
+/deploy/runtime/
