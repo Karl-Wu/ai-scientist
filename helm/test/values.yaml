@@ -1,16 +1,26 @@
 # Complete self-contained pilot deployment. ConfigMaps and Helm release values
 # are not encrypted; protect this file and restrict cluster read access.
 gateway:
-  image: { tag: "0abb144" }
+  image:
+    repository: deploy.deepexi.com/onefastdata/kady-gateway
+    tag: "0abb144"
+    pullPolicy: Always
   publicOrigin: http://10.201.0.117:31300
   nodeEnv: development
   initialize:
     enabled: true
+    image:
+      repository: deploy.deepexi.com/onefastdata/kady-agent
+      tag: "9ac7239"
+      pullPolicy: Always
     storageClass: managed-nfs-storage
     storageSize: 20Gi
     agentImage: deploy.deepexi.com/onefastdata/kady-agent@sha256:baba1abc92452182dffab3211c079f05f002bc7a59bb38156d8207a609120142
 web:
-  image: { tag: "6159134" }
+  image:
+    repository: deploy.deepexi.com/onefastdata/kady-web
+    tag: "6159134"
+    pullPolicy: Always
   service: { nodePort: 31300 }
 database:
   host: 10.201.0.117

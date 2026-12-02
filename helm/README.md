@@ -13,8 +13,8 @@
 | `oidc` | Workbench issuer、clientId、可选 clientSecret、scopes、产品编码及环境 |
 | `gateway.publicOrigin` | 用户访问入口；必须与 OIDC 回调地址一致 |
 | `gateway.nodeEnv` | 生产为 `production`，要求 HTTPS 公开入口 |
-| `gateway.image`、`web.image` | 已构建并推送的镜像版本 |
-| `gateway.initialize` | 初始化镜像、Agent 镜像、StorageClass 和每用户 PVC 大小 |
+| `gateway.image`、`web.image` | 镜像仓库、版本、拉取策略，均已显式写入 test values |
+| `gateway.initialize` | 初始化镜像仓库、版本和拉取策略，以及 Agent 镜像、StorageClass 和每用户 PVC 大小 |
 | `agentsNamespace` | 用户 Agent 的命名空间，默认 `kady-agents` |
 | `web.service` | NodePort 端口，或改为 ClusterIP 后接入 Ingress |
 | `networkPolicy.enabled` | 仅在实际 CNI 支持且已验收后开启 |
