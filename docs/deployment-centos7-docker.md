@@ -352,6 +352,10 @@ Gateway 通过内部 CA 请求 `https://agent-9d43d99dd6b0.kady-agents.svc:8000/
 
 **后续新用户仍出现 403 的根因更正：** 2026-12-02 检查发现 `agent-643c949acf89`、`agent-9ddbcc08b985` 的实际来源仍为 `http://localhost:3000`。此前“新用户不会再出现”的结论不成立。配置文件虽然读取了 `allowedOrigins` 和 `allowedHosts`，但 `gateway/src/index.ts` 创建 `KubernetesAgentManager` 时没有把它们传给 Provider，Provider 因此使用 localhost 默认值。修复启动组装参数，并增加覆盖传递路径的回归检查。随后必须构建并部署新 Gateway，更新现有受影响 Agent 的 Origin 并重建其 Pod；只改配置文件无法修复运行中 Provider 的遗漏。
 
+**根因修复与四个 Agent 验证结果：** 本机提交并推送 `0abb144`（`fix: pass public origin to Kubernetes Agent Provider`），将 Gateway 顶层来源和 Host 显式传入 Provider，并新增来源断言。完整测试为 28 项通过、1 项本地 Agent 45 秒启动超时，Kubernetes Agent 测试和类型检查通过；该本地超时需另行调查，不以此掩盖。117 使用容器内 Git 拉取至 `0abb144`，构建并推送新 Gateway，manifest 摘要为 `sha256:9e33a6cef867e2c9b0e5276934c7b00cb579c9f8e3926fc61fac54964c07e988`，Deployment 已滚动完成。
+
+两个受影响 StatefulSet 的 `KADY_ALLOWED_ORIGINS` 已改为 `http://10.201.0.117:31300`，删除旧 Pod 后均就绪，PVC 不变。以各自用户的短期令牌请求私有 HTTPS `/projects`，两个 Agent 均返回 200，各自仅包含 `Default`。运行中的 Provider 已修复，后续新用户将继承公开来源，而非 localhost 默认值。
+
 ## 当前待办
 
 - [x] 步骤 2：独立 PostgreSQL 容器与数据卷。

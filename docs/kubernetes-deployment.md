@@ -27,7 +27,7 @@
 镜像固定到提交或 digest，避免 `latest` 和同名 tag 的缓存歧义。当前已验证的试点镜像：
 
 ```text
-Gateway: deploy.deepexi.com/onefastdata/kady-gateway:9ac7239
+Gateway: deploy.deepexi.com/onefastdata/kady-gateway:0abb144
 Web:     deploy.deepexi.com/onefastdata/kady-web:6159134
 Agent:   deploy.deepexi.com/onefastdata/kady-agent@sha256:baba1abc92452182dffab3211c079f05f002bc7a59bb38156d8207a609120142
 ```
