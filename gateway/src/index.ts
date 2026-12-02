@@ -26,7 +26,7 @@ const kubernetesAgents = config.kubernetes && config.agentToken
   ? KubernetesAgentManager.fromEnvironment(registry, config.kubernetes, config.agentToken.publicKeys, {
     certificatePem: readFileSync(config.kubernetes.agentCaCertificateFile, "utf8"),
     privateKeyPem: readFileSync(config.kubernetes.agentCaPrivateKeyFile, "utf8"),
-  }) : undefined;
+  }, config.allowedOrigins, config.allowedHosts) : undefined;
 if (config.kubernetes) trustedCaCertificate(readFileSync(config.kubernetes.agentCaCertificateFile, "utf8"));
 const ensureAgent = localAgents ? (userId: string) => localAgents.ensure(userId)
   : kubernetesAgents ? (userId: string) => kubernetesAgents.ensure(userId) : undefined;

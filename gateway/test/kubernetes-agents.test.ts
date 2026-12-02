@@ -91,6 +91,22 @@ test("a digest-pinned Agent is always pulled", async () => {
   assert.equal(container.imagePullPolicy, "Always");
 });
 
+test("Agent Provider forwards public request origins", async () => {
+  const { users, posts, manager } = await harness();
+  const configured = manager as unknown as { config: { allowedOrigins: string; allowedHosts: string } };
+  configured.config.allowedOrigins = "http://10.201.0.117:31300";
+  configured.config.allowedHosts = "10.201.0.117";
+  const userId = randomUUID();
+  users.add(userId);
+  await manager.ensure(userId);
+  const workload = posts.find((item) => item.kind === "StatefulSet");
+  const spec = workload?.spec as { template: { spec: { containers: { env: { name: string; value: string }[] }[] } } };
+  const environment = spec.template.spec.containers[0].env;
+  const agentId = `agent-${userId.replaceAll("-", "").slice(0, 12)}`;
+  assert.equal(environment.find((entry) => entry.name === "KADY_ALLOWED_ORIGINS")?.value, "http://10.201.0.117:31300");
+  assert.equal(environment.find((entry) => entry.name === "KADY_ALLOWED_HOSTS")?.value, `${agentId},${agentId}.kady-agents.svc,10.201.0.117`);
+});
+
 test("two users receive distinct identities, certificates and volumes", async () => {
   const { users, posts, registrations, manager } = await harness();
   const first = randomUUID();

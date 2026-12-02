@@ -350,6 +350,8 @@ Gateway 通过内部 CA 请求 `https://agent-9d43d99dd6b0.kady-agents.svc:8000/
 
 **项目列表 403 修复（已通过服务接口验证）：** 第二个用户登录后显示 `listProjects 403`，Agent 日志明确为 `origin_not_allowed`。该用户的 StatefulSet 在旧 Gateway 镜像运行期间创建，`KADY_ALLOWED_ORIGINS` 仍为默认值 `http://localhost:3000`；实际 Origin 是 `http://10.201.0.117:31300`。使用受限 ServiceAccount 按已知 Agent 名称逐一 GET/PUT 修正该变量，保持用户、镜像和存储不变；未添加枚举 StatefulSet 的权限。删除第二个用户的旧 Pod 后就绪为 `1/1 Running`。随后用该用户的短期签名令牌经内部 CA 请求 `/settings/defaults` 和 `/projects`，均返回 200；项目列表只有该用户的 `Default`。新 Provider 配置已经带 `allowedOrigins=http://10.201.0.117:31300`，后续新 Agent 不再使用本地默认来源。
 
+**后续新用户仍出现 403 的根因更正：** 2026-12-02 检查发现 `agent-643c949acf89`、`agent-9ddbcc08b985` 的实际来源仍为 `http://localhost:3000`。此前“新用户不会再出现”的结论不成立。配置文件虽然读取了 `allowedOrigins` 和 `allowedHosts`，但 `gateway/src/index.ts` 创建 `KubernetesAgentManager` 时没有把它们传给 Provider，Provider 因此使用 localhost 默认值。修复启动组装参数，并增加覆盖传递路径的回归检查。随后必须构建并部署新 Gateway，更新现有受影响 Agent 的 Origin 并重建其 Pod；只改配置文件无法修复运行中 Provider 的遗漏。
+
 ## 当前待办
 
 - [x] 步骤 2：独立 PostgreSQL 容器与数据卷。

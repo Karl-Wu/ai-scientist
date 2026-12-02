@@ -39,8 +39,8 @@ export class KubernetesAgentManager {
   }
 
   static fromEnvironment(registry: AgentRegistry, config: Omit<KubernetesManagerConfig, "certificateAuthority">, publicKeys: string,
-    authority: AgentCertificateAuthority) {
-    return new KubernetesAgentManager(registry, { ...config, certificateAuthority: authority }, publicKeys, kubernetesClient(config));
+    authority: AgentCertificateAuthority, allowedOrigins?: string, allowedHosts?: string) {
+    return new KubernetesAgentManager(registry, { ...config, allowedOrigins, allowedHosts, certificateAuthority: authority }, publicKeys, kubernetesClient(config));
   }
 
   ensure(userId: string): Promise<void> {
