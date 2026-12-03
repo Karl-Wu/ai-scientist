@@ -18,6 +18,10 @@ interface ConfigFile {
   kubernetes?: unknown;
 }
 
+interface SecretConfigFile {
+  agentToken?: unknown;
+}
+
 function optionalUrl(value: unknown, name: string, allowHttp = false) {
   if (value === undefined) return undefined;
   if (typeof value !== "string" || !URL.canParse(value)) throw new Error(`${name} must be a URL`);
@@ -34,6 +38,18 @@ export function readConfig(env: NodeJS.ProcessEnv, readFile: (path: string) => s
   } catch {
     throw new Error(`GATEWAY_CONFIG_FILE must point to a readable JSON configuration file: ${configPath}`);
   }
+  const secretsPath = env.GATEWAY_SECRETS_FILE?.trim();
+  if (secretsPath) {
+    let secrets: SecretConfigFile;
+    try {
+      secrets = JSON.parse(readFile(resolve(secretsPath))) as SecretConfigFile;
+    } catch {
+      throw new Error("GATEWAY_SECRETS_FILE must point to a readable JSON configuration file");
+    }
+    if (!secrets || Array.isArray(secrets) || typeof secrets !== "object") throw new Error("GATEWAY_SECRETS_FILE must contain a JSON object");
+    if (!secrets.agentToken) throw new Error("GATEWAY_SECRETS_FILE must contain agentToken");
+    file = { ...file, agentToken: secrets.agentToken };
+  }
   if (!file || Array.isArray(file) || typeof file !== "object") {
     throw new Error("GATEWAY_CONFIG_FILE must contain a JSON object");
   }
@@ -44,6 +60,9 @@ export function readConfig(env: NodeJS.ProcessEnv, readFile: (path: string) => s
   const database = URL.canParse(databaseUrl) ? new URL(databaseUrl) : undefined;
   if (!database || !["postgres:", "postgresql:"].includes(database.protocol) || !database.hostname) {
     throw new Error("databaseUrl must be a PostgreSQL URL with a host");
+  }
+  if (env.KADY_DATABASE_PASSWORD !== undefined) {
+    database.password = env.KADY_DATABASE_PASSWORD;
   }
   const databaseSchema = file.databaseSchema ?? "kady_gateway";
   if (typeof databaseSchema !== "string" || !/^[a-z_][a-z0-9_]{0,62}$/.test(databaseSchema)) {
@@ -70,13 +89,16 @@ export function readConfig(env: NodeJS.ProcessEnv, readFile: (path: string) => s
     }
     if (typeof input.scopes !== "string" || !input.scopes.split(/\s+/).includes("openid")) throw new Error("oidc.scopes must include openid");
     const allowInsecure = input.allowInsecure === true && env.NODE_ENV !== "production";
-    oidc = { issuer, clientId: input.clientId.trim(), clientSecret: input.clientSecret as string | undefined, scopes: input.scopes, allowInsecure };
     const productCode = typeof input.productCode === "string" && input.productCode.trim() ? input.productCode.trim() : undefined;
     if ((productCode || input.environment !== undefined) && (!productCode || input.environment !== "test")) {
       throw new Error("oidc.productCode is required with oidc.environment=test for Workbench logout");
     }
     oidc = { issuer, clientId: input.clientId.trim(), clientSecret: input.clientSecret as string | undefined, scopes: input.scopes, allowInsecure,
       productCode, environment: productCode ? "test" : undefined };
+    if (env.KADY_OIDC_CLIENT_SECRET !== undefined) {
+      if (!env.KADY_OIDC_CLIENT_SECRET) throw new Error("KADY_OIDC_CLIENT_SECRET must be non-empty when configured");
+      oidc.clientSecret = env.KADY_OIDC_CLIENT_SECRET;
+    }
     if (productCode) {
       workbench = {
         productCode,
@@ -116,7 +138,7 @@ export function readConfig(env: NodeJS.ProcessEnv, readFile: (path: string) => s
   const localStateRoot = env.KADY_LOCAL_STATE_ROOT?.trim() || file.localStateRoot || resolve("tmp/gateway-agents");
   if (typeof localStateRoot !== "string" || !localStateRoot.trim()) throw new Error("localStateRoot must be a non-empty directory");
   let kubernetes: { namespace: string; image: string; storageClass: string; storageSize: string; apiUrl?: string; apiTokenFile: string; apiCaFile: string;
-    agentCaCertificateFile: string; agentCaPrivateKeyFile: string; gatewayNamespace: string } | undefined;
+    agentCaCertificateFile: string; agentCaPrivateKeyFile: string; gatewayNamespace: string; apiEgressCidr?: string; apiEgressPort?: number } | undefined;
   if (file.kubernetes !== undefined) {
     if (!file.kubernetes || Array.isArray(file.kubernetes) || typeof file.kubernetes !== "object") throw new Error("kubernetes must be an object");
     const input = file.kubernetes as Record<string, unknown>;
@@ -130,12 +152,14 @@ export function readConfig(env: NodeJS.ProcessEnv, readFile: (path: string) => s
       || typeof storageSize !== "string" || !/^\d+(?:\.\d+)?(?:Mi|Gi|Ti)$/.test(storageSize)) {
       throw new Error("kubernetes requires a valid namespace, image, storageClass and storageSize");
     }
-    if (input.apiUrl !== undefined && (typeof input.apiUrl !== "string" || !input.apiUrl.startsWith("https://"))) throw new Error("kubernetes.apiUrl must use HTTPS");
+    if (input.apiUrl !== undefined && (typeof input.apiUrl !== "string" || !URL.canParse(input.apiUrl) || new URL(input.apiUrl).protocol !== "https:")) throw new Error("kubernetes.apiUrl must use HTTPS");
     const apiTokenFile = input.apiTokenFile ?? "/var/run/secrets/kubernetes.io/serviceaccount/token";
     const apiCaFile = input.apiCaFile ?? "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt";
     const agentCaCertificateFile = input.agentCaCertificateFile;
     const agentCaPrivateKeyFile = input.agentCaPrivateKeyFile;
     const gatewayNamespace = input.gatewayNamespace ?? "kady-system";
+    const apiEgressCidr = input.apiEgressCidr;
+    const apiEgressPort = input.apiEgressPort;
     if (typeof apiTokenFile !== "string" || !apiTokenFile.trim() || typeof apiCaFile !== "string" || !apiCaFile.trim()
       || typeof agentCaCertificateFile !== "string" || !agentCaCertificateFile.trim()
       || typeof agentCaPrivateKeyFile !== "string" || !agentCaPrivateKeyFile.trim()) {
@@ -144,13 +168,20 @@ export function readConfig(env: NodeJS.ProcessEnv, readFile: (path: string) => s
     if (typeof gatewayNamespace !== "string" || !/^[a-z0-9][a-z0-9-]{0,62}$/.test(gatewayNamespace)) {
       throw new Error("kubernetes.gatewayNamespace must be a valid namespace");
     }
+    if ((apiEgressCidr !== undefined && (typeof apiEgressCidr !== "string" || !apiEgressCidr.trim()))
+      || (apiEgressPort !== undefined && (typeof apiEgressPort !== "number" || !Number.isInteger(apiEgressPort) || apiEgressPort < 1 || apiEgressPort > 65535))
+      || ((apiEgressCidr === undefined) !== (apiEgressPort === undefined))) {
+      throw new Error("kubernetes.apiEgressCidr and apiEgressPort must be configured together with a valid CIDR and port");
+    }
     kubernetes = { namespace, image: image.trim(), storageClass: storageClass.trim(), storageSize,
       apiUrl: typeof input.apiUrl === "string" ? input.apiUrl : undefined,
       apiTokenFile: resolve(apiTokenFile), apiCaFile: resolve(apiCaFile),
-      agentCaCertificateFile: resolve(agentCaCertificateFile), agentCaPrivateKeyFile: resolve(agentCaPrivateKeyFile), gatewayNamespace };
+      agentCaCertificateFile: resolve(agentCaCertificateFile), agentCaPrivateKeyFile: resolve(agentCaPrivateKeyFile), gatewayNamespace,
+      apiEgressCidr: typeof apiEgressCidr === "string" ? apiEgressCidr.trim() : undefined,
+      apiEgressPort: typeof apiEgressPort === "number" ? apiEgressPort : undefined };
     if (!agentToken) throw new Error("kubernetes requires agentToken");
   }
-  return { database: { kind: "postgres" as const, url: databaseUrl, schema: databaseSchema }, port, host: host.trim(), publicOrigin, oidc, workbench, agentToken,
+  return { database: { kind: "postgres" as const, url: database.toString(), schema: databaseSchema }, port, host: host.trim(), publicOrigin, oidc, workbench, agentToken,
     agentCaFile: typeof file.agentCaFile === "string" ? file.agentCaFile.trim() : undefined, localUserId, localStateRoot,
     allowedOrigins: typeof file.allowedOrigins === "string" ? file.allowedOrigins.trim() : undefined,
     allowedHosts: typeof file.allowedHosts === "string" ? file.allowedHosts.trim() : undefined,

@@ -12,7 +12,7 @@ Workbench callbacks:
   {{ .Values.gateway.publicOrigin }}/auth/callback
   {{ .Values.gateway.publicOrigin }}/auth/logout-complete
 
-Keep the existing signing key in the ConfigMap across upgrades. Do not
+Keep the existing signing key in the runtime Secret across upgrades. Do not
 regenerate it while users have existing Agents.
 
 On a new installation, the initializer Job generates the Agent CA and signing

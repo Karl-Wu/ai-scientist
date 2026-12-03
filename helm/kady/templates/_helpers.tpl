@@ -33,26 +33,23 @@ app.kubernetes.io/name: {{ .name }}
 {{- end -}}
 
 {{- define "kady.gatewayConfig" -}}
-{{- $databaseUrl := printf "postgresql://%s:%s@%s:%v/%s" (required "database.user is required" .Values.database.user) (required "database.password is required" .Values.database.password | urlquery) (required "database.host is required" .Values.database.host) .Values.database.port (required "database.name is required" .Values.database.name) -}}
+{{- $databaseUrl := printf "postgresql://%s@%s:%v/%s" (required "database.user is required" .Values.database.user) (required "database.host is required" .Values.database.host) .Values.database.port (required "database.name is required" .Values.database.name) -}}
 {{- $oidc := dict "issuer" (required "oidc.issuer is required" .Values.oidc.issuer) "clientId" (required "oidc.clientId is required" .Values.oidc.clientId) "scopes" .Values.oidc.scopes "productCode" .Values.oidc.productCode "environment" .Values.oidc.environment -}}
-{{- with .Values.oidc.clientSecret -}}
-{{- $_ := set $oidc "clientSecret" . -}}
-{{- end -}}
-{{- $config := dict "databaseUrl" $databaseUrl "databaseSchema" .Values.database.schema "host" "0.0.0.0" "port" (int .Values.gateway.port) "publicOrigin" .Values.gateway.publicOrigin "oidc" $oidc -}}
-{{- $existing := lookup "v1" "ConfigMap" .Release.Namespace (printf "%s-gateway" (include "kady.fullname" .)) -}}
-{{- $persisted := dig "data" "gateway.config.json" "" $existing -}}
-{{- if $persisted -}}
-{{- $config = mergeOverwrite (fromJson $persisted) $config -}}
-{{- $_ := set $config "databaseUrl" $databaseUrl -}}
-{{- $_ := set $config "allowedOrigins" .Values.gateway.publicOrigin -}}
-{{- $_ := set $config "allowedHosts" (get (urlParse .Values.gateway.publicOrigin) "hostname") -}}
-{{- $kubernetes := get $config "kubernetes" | default dict -}}
+{{- $config := dict "databaseUrl" $databaseUrl "databaseSchema" .Values.database.schema "host" "0.0.0.0" "port" (int .Values.gateway.port) "publicOrigin" .Values.gateway.publicOrigin "oidc" $oidc "allowedOrigins" .Values.gateway.publicOrigin "allowedHosts" (get (urlParse .Values.gateway.publicOrigin) "hostname") "agentCaFile" "/app/runtime/agent-ca.crt" -}}
+{{- $kubernetes := dict "agentCaCertificateFile" "/app/runtime/agent-ca.crt" "agentCaPrivateKeyFile" "/app/runtime/agent-ca.key" -}}
 {{- $_ := set $kubernetes "namespace" .Values.agentsNamespace -}}
 {{- $_ := set $kubernetes "gatewayNamespace" .Release.Namespace -}}
 {{- $_ := set $kubernetes "image" .Values.gateway.initialize.agentImage -}}
 {{- $_ := set $kubernetes "storageClass" .Values.gateway.initialize.storageClass -}}
 {{- $_ := set $kubernetes "storageSize" .Values.gateway.initialize.storageSize -}}
-{{- $_ := set $config "kubernetes" $kubernetes -}}
+{{- if .Values.networkPolicy.kubernetesApi.cidr -}}
+{{- $_ := set $kubernetes "apiEgressCidr" .Values.networkPolicy.kubernetesApi.cidr -}}
+{{- $_ := set $kubernetes "apiEgressPort" (int .Values.networkPolicy.kubernetesApi.port) -}}
 {{- end -}}
+{{- $_ := set $config "kubernetes" $kubernetes -}}
 {{- toPrettyJson $config -}}
+{{- end -}}
+
+{{- define "kady.manageRuntimeSecret" -}}
+{{- and .Values.gateway.initialize.enabled (not .Values.gateway.runtimeSecret) -}}
 {{- end -}}

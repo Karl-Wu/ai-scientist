@@ -1,6 +1,7 @@
 import { RegistryError, type AgentRegistry } from "./registry.ts";
 import { assertKubernetesSuccess, kubernetesClient, type KubernetesObject, type KubernetesRequest } from "./kubernetes.ts";
-import { issueAgentCertificate, waitForAgentReady, type AgentCertificateAuthority } from "./agent-certificates.ts";
+import { agentCertificateNeedsRenewal, issueAgentCertificate, waitForAgentReady, type AgentCertificateAuthority } from "./agent-certificates.ts";
+import { X509Certificate } from "node:crypto";
 
 interface KubernetesAgentConfig {
   namespace: string;
@@ -11,6 +12,8 @@ interface KubernetesAgentConfig {
   agentIssuer: string;
   allowedOrigins?: string;
   allowedHosts?: string;
+  apiEgressCidr?: string;
+  apiEgressPort?: number;
   certificateAuthority: AgentCertificateAuthority;
 }
 
@@ -28,9 +31,10 @@ export class KubernetesAgentManager {
   private readonly config: KubernetesManagerConfig;
   private readonly publicKeys: string;
   private readonly request: KubernetesRequest;
-  private readonly waitReady: (endpoint: URL, ca: string) => Promise<void>;
+  private readonly waitReady: (endpoint: URL, ca: string, certificateFingerprint?: string) => Promise<void>;
   constructor(registry: AgentRegistry, config: KubernetesManagerConfig, publicKeys: string, request: KubernetesRequest,
-    waitReady: (endpoint: URL, ca: string) => Promise<void> = (endpoint, ca) => waitForAgentReady(endpoint, ca)) {
+    waitReady: (endpoint: URL, ca: string, certificateFingerprint?: string) => Promise<void> =
+      (endpoint, ca, certificateFingerprint) => waitForAgentReady(endpoint, ca, 180_000, certificateFingerprint)) {
     this.registry = registry;
     this.config = config;
     this.publicKeys = publicKeys;
@@ -53,29 +57,32 @@ export class KubernetesAgentManager {
 
   private async provision(userId: string): Promise<void> {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) throw new Error("Invalid internal user ID");
+    let registered: Awaited<ReturnType<AgentRegistry["resolve"]>> | undefined;
     try {
-      const registered = await this.registry.resolve(userId);
-      await this.waitReady(registered.endpoint, this.config.certificateAuthority.certificatePem);
-      return;
+      registered = await this.registry.resolve(userId);
     } catch (error) {
       if (!(error instanceof RegistryError) || error.code !== "agent_not_registered") throw error;
     }
-    const agentId = `agent-${userId.replaceAll("-", "").slice(0, 12)}`;
-    const response = await this.request("GET", this.resourcePath("statefulsets", agentId));
-    if (response.status === 200) {
-      const owner = response.body.metadata.labels?.["kady.example.com/owner"];
-      if (owner !== userId) throw new Error("An existing Agent name belongs to another user");
-      await this.waitReady(new URL(`https://${agentId}.${this.config.namespace}.svc:8000`), this.config.certificateAuthority.certificatePem);
-      await this.register(agentId, userId);
-      return;
-    }
-    if (response.status !== 404) assertKubernetesSuccess(response);
-    const tls = issueAgentCertificate(this.config.certificateAuthority, `${agentId}.${this.config.namespace}.svc`);
+    const agentId = registered?.agentId ?? `agent-${userId.replaceAll("-", "").slice(0, 12)}`;
+    const service = `${agentId}.${this.config.namespace}.svc`;
+    const endpoint = new URL(`https://${service}:8000`);
+    const existingTls = await this.request("GET", this.resourcePath("secrets", `${agentId}-tls`));
+    if (existingTls.status !== 200 && existingTls.status !== 404) assertKubernetesSuccess(existingTls);
+    const existingCertificate = tlsCertificate(existingTls.body, userId);
+    const existingKey = tlsPrivateKey(existingTls.body);
+    const tls = existingCertificate && existingKey
+      && !agentCertificateNeedsRenewal(existingCertificate, service, this.config.certificateAuthority.certificatePem)
+      ? { cert: existingCertificate, key: existingKey }
+      : issueAgentCertificate(this.config.certificateAuthority, service);
+    const certificateFingerprint = new X509Certificate(tls.cert).fingerprint256;
     const publicKeys = JSON.parse(this.publicKeys) as { keys?: unknown };
     for (const resource of resources(agentId, userId, this.config, publicKeys, tls)) {
       await this.apply(resource);
     }
-    await this.waitReady(new URL(`https://${agentId}.${this.config.namespace}.svc:8000`), this.config.certificateAuthority.certificatePem);
+    if (existingTls.status === 200 && tls.cert !== existingCertificate) {
+      assertKubernetesSuccess(await this.request("DELETE", this.resourcePath("pods", `${agentId}-0`)), [200, 202, 404]);
+    }
+    await this.waitReady(endpoint, this.config.certificateAuthority.certificatePem, certificateFingerprint);
     await this.register(agentId, userId);
   }
 
@@ -98,8 +105,16 @@ export class KubernetesAgentManager {
       if (existing.body.metadata.labels?.["kady.example.com/owner"] !== resource.metadata.labels?.["kady.example.com/owner"]) {
         throw new Error(`Existing ${resource.kind} ${name} belongs to another user`);
       }
-      if (resource.kind === "Secret") return;
       if (resource.kind === "PersistentVolumeClaim") return;
+      if (resource.kind === "Secret" && resource.metadata.name.endsWith("-tls")
+        && existing.body.data?.["tls.crt"] === resource.data?.["tls.crt"]
+        && existing.body.data?.["tls.key"] === resource.data?.["tls.key"]) return;
+      if (resource.kind === "Service" && existing.body.spec?.clusterIP) {
+        resource.spec = { ...resource.spec, clusterIP: existing.body.spec.clusterIP,
+          clusterIPs: existing.body.spec.clusterIPs, ipFamilies: existing.body.spec.ipFamilies,
+          ipFamilyPolicy: existing.body.spec.ipFamilyPolicy };
+      }
+      if (resource.kind === "StatefulSet") preserveAgentImage(resource, existing.body);
       resource.metadata.resourceVersion = existing.body.metadata.resourceVersion;
       assertKubernetesSuccess(await this.request("PUT", path, resource));
       return;
@@ -116,6 +131,11 @@ export class KubernetesAgentManager {
       }
       const retry = await this.request("GET", path);
       if (retry.status !== 200) throw error;
+      if (retry.body.metadata.labels?.["kady.example.com/owner"] !== resource.metadata.labels?.["kady.example.com/owner"]) {
+        throw new Error(`Existing ${resource.kind} ${name} belongs to another user`);
+      }
+      resource.metadata.resourceVersion = retry.body.metadata.resourceVersion;
+      assertKubernetesSuccess(await this.request("PUT", path, resource));
     }
   }
 
@@ -126,13 +146,38 @@ export class KubernetesAgentManager {
   }
 }
 
+function preserveAgentImage(resource: KubernetesObject, existing: KubernetesObject) {
+  const desired = agentContainer(resource);
+  const current = agentContainer(existing);
+  if (desired && current?.image) {
+    desired.image = current.image;
+    desired.imagePullPolicy = current.imagePullPolicy;
+  }
+}
+
+function agentContainer(resource: KubernetesObject) {
+  const template = resource.spec?.template as { spec?: { containers?: Record<string, unknown>[] } } | undefined;
+  return template?.spec?.containers?.find((container) => container.name === "agent");
+}
+
 function labels(agentId: string, userId: string) {
   return { "app.kubernetes.io/name": "kady-agent", "kady.example.com/instance": agentId, "kady.example.com/owner": userId };
 }
 
 function resources(agentId: string, userId: string, config: KubernetesAgentConfig, publicKeys: { keys?: unknown }, tls: { cert: string; key: string }): KubernetesObject[] {
   const ownerLabels = labels(agentId, userId);
+  const apiEgress = config.apiEgressCidr && config.apiEgressPort
+    ? [{ to: [{ ipBlock: { cidr: config.apiEgressCidr } }], ports: [{ port: config.apiEgressPort, protocol: "TCP" }] }] : [];
   return [
+    { apiVersion: "networking.k8s.io/v1", kind: "NetworkPolicy", metadata: { name: `${agentId}-private`, namespace: config.namespace, labels: ownerLabels },
+      spec: {
+        podSelector: { matchLabels: { "app.kubernetes.io/name": "kady-agent", "kady.example.com/instance": agentId } },
+        policyTypes: ["Ingress", "Egress"],
+        ingress: [{ from: [{ namespaceSelector: { matchLabels: { "kubernetes.io/metadata.name": config.gatewayNamespace } }, podSelector: { matchLabels: { "app.kubernetes.io/name": "kady-gateway" } } }], ports: [{ port: 8000, protocol: "TCP" }] }],
+        egress: [{ to: [{ namespaceSelector: { matchLabels: { "kubernetes.io/metadata.name": "kube-system" } }, podSelector: { matchLabels: { "k8s-app": "kube-dns" } } }], ports: [{ port: 53, protocol: "UDP" }, { port: 53, protocol: "TCP" }] },
+          ...apiEgress,
+          { to: [{ ipBlock: { cidr: "0.0.0.0/0", except: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"] } }], ports: [{ port: 443, protocol: "TCP" }] }],
+      } },
     { apiVersion: "v1", kind: "Secret", metadata: { name: `${agentId}-tls`, namespace: config.namespace, labels: ownerLabels },
       ...{ type: "kubernetes.io/tls", data: { "tls.crt": Buffer.from(tls.cert).toString("base64"), "tls.key": Buffer.from(tls.key).toString("base64") } } },
     { apiVersion: "v1", kind: "Secret", metadata: { name: `${agentId}-gateway-public-keys`, namespace: config.namespace, labels: ownerLabels },
@@ -176,14 +221,16 @@ function resources(agentId: string, userId: string, config: KubernetesAgentConfi
           },
         },
       } },
-    { apiVersion: "networking.k8s.io/v1", kind: "NetworkPolicy", metadata: { name: `${agentId}-private`, namespace: config.namespace },
-      spec: {
-        podSelector: { matchLabels: { "app.kubernetes.io/name": "kady-agent", "kady.example.com/instance": agentId } },
-        policyTypes: ["Ingress", "Egress"],
-        ingress: [{ from: [{ namespaceSelector: { matchLabels: { "kubernetes.io/metadata.name": config.gatewayNamespace } }, podSelector: { matchLabels: { "app.kubernetes.io/name": "kady-gateway" } } }], ports: [{ port: 8000, protocol: "TCP" }] },
-          { ports: [{ port: 8000, protocol: "TCP" }] }],
-        egress: [{ to: [{ namespaceSelector: { matchLabels: { "kubernetes.io/metadata.name": "kube-system" } }, podSelector: { matchLabels: { "k8s-app": "kube-dns" } } }], ports: [{ port: 53, protocol: "UDP" }, { port: 53, protocol: "TCP" }] },
-          { to: [{ ipBlock: { cidr: "0.0.0.0/0", except: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"] } }], ports: [{ port: 443, protocol: "TCP" }] }],
-      } },
   ];
+}
+
+function tlsCertificate(secret: KubernetesObject, userId: string) {
+  if (secret.kind === "Status") return undefined;
+  if (secret.metadata.labels?.["kady.example.com/owner"] !== userId) throw new Error("Existing Secret belongs to another user");
+  return secret.data?.["tls.crt"] ? Buffer.from(secret.data["tls.crt"], "base64").toString("utf8") : undefined;
+}
+
+function tlsPrivateKey(secret: KubernetesObject) {
+  const key = secret.data?.["tls.key"];
+  return key ? Buffer.from(key, "base64").toString("utf8") : undefined;
 }

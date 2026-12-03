@@ -40,8 +40,9 @@ export class AgentProxy {
 
   static target(endpoint: URL, requestUrl: string): URL {
     const path = requestUrl.slice(API_PREFIX.length) || "/";
-    if ((!path.startsWith("/") && !path.startsWith("?")) || path.startsWith("//") || path.includes("\\")
-      || /%(?:2f|5c)/i.test(path)) throw new Error("invalid_request_path");
+    const pathname = path.split("?", 1)[0] ?? "";
+    if ((!path.startsWith("/") && !path.startsWith("?")) || pathname.startsWith("//") || pathname.includes("\\")
+      || /%(?:2f|5c)/i.test(pathname)) throw new Error("invalid_request_path");
     const target = new URL(path.startsWith("?") ? `/${path}` : path, endpoint);
     if (target.origin !== endpoint.origin) throw new Error("invalid_request_path");
     return target;

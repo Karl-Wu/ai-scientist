@@ -1,6 +1,6 @@
-{{- $existing := lookup "v1" "ConfigMap" .Release.Namespace (printf "%s-gateway" (include "kady.fullname" .)) -}}
+{{- $existing := lookup "v1" "Secret" .Release.Namespace (printf "%s-gateway-runtime" (include "kady.fullname" .)) -}}
 {{- $initialized := dig "data" "agent-ca.key" "" $existing -}}
-{{- if and .Values.gateway.initialize.enabled (not $initialized) -}}
+{{- if and (eq (include "kady.manageRuntimeSecret" .) "true") (not $initialized) -}}
 {{- $fullname := include "kady.fullname" . -}}
 {{- $name := printf "%s-initializer" $fullname -}}
 {{- $configName := printf "%s-gateway" $fullname -}}
@@ -38,7 +38,7 @@ spec:
               const token = readFileSync("/var/run/secrets/kubernetes.io/serviceaccount/token", "utf8").trim();
               const ca = readFileSync("/var/run/secrets/kubernetes.io/serviceaccount/ca.crt");
               const base = { hostname: "kubernetes.default.svc", port: 443, ca, headers: { authorization: `Bearer ${token}` } };
-              const path = `/api/v1/namespaces/${process.env.POD_NAMESPACE}/configmaps/${process.env.CONFIG_NAME}`;
+              const path = `/api/v1/namespaces/${process.env.POD_NAMESPACE}/secrets/${process.env.SECRET_NAME}`;
               const api = (method, body) => new Promise((resolve, reject) => {
                 const payload = body ? Buffer.from(JSON.stringify(body)) : undefined;
                 const req = request({ ...base, path, method, headers: { ...base.headers, ...(payload ? { "content-type": "application/json", "content-length": payload.length } : {}) }, signal: AbortSignal.timeout(20000) }, response => {
@@ -51,17 +51,18 @@ spec:
               });
               (async () => {
                 const current = await api("GET");
-                if (current.status !== 200) throw new Error(`ConfigMap read failed with status ${current.status}`);
-                if (current.body.data?.["agent-ca.key"] && current.body.data?.["agent-ca.crt"]) { console.log("Existing Agent CA retained"); return; }
-                if (current.body.data?.["agent-ca.key"] || current.body.data?.["agent-ca.crt"]) throw new Error("Incomplete existing Agent CA; restore it explicitly");
-                const updated = await api("PUT", { ...current.body, data: { ...current.body.data, "gateway.config.json": readFileSync("/output/gateway.kubernetes.config.json", "utf8"), "agent-ca.crt": readFileSync("/output/agent-ca.crt", "utf8"), "agent-ca.key": readFileSync("/output/agent-ca.key", "utf8") } });
-                if (updated.status !== 200) throw new Error(`ConfigMap update failed with status ${updated.status}`);
-                console.log("Gateway configuration and Agent CA initialized");
+                if (current.status !== 200) throw new Error(`Secret read failed with status ${current.status}`);
+                if (current.body.data?.["agent-ca.key"] && current.body.data?.["agent-ca.crt"] && current.body.data?.["gateway.secrets.json"]) { console.log("Existing Agent CA and signing material retained"); return; }
+                if (current.body.data?.["agent-ca.key"] || current.body.data?.["agent-ca.crt"] || current.body.data?.["gateway.secrets.json"]) throw new Error("Incomplete existing Agent CA or signing material; restore it explicitly");
+                const updated = await api("PUT", { ...current.body, stringData: { "agent-ca.crt": readFileSync("/output/agent-ca.crt", "utf8"),
+                  "agent-ca.key": readFileSync("/output/agent-ca.key", "utf8"), "gateway.secrets.json": readFileSync("/output/gateway.secrets.json", "utf8") } });
+                if (updated.status !== 200) throw new Error(`Secret update failed with status ${updated.status}`);
+                console.log("Gateway signing material and Agent CA initialized in the restricted Secret");
               })().catch(error => { console.error(error.message); process.exit(1); });
           env:
             - name: POD_NAMESPACE
               valueFrom: { fieldRef: { fieldPath: metadata.namespace } }
-            - { name: CONFIG_NAME, value: {{ $configName }} }
+            - { name: SECRET_NAME, value: {{ printf "%s-gateway-runtime" $fullname }} }
             - { name: NO_PROXY, value: "kubernetes.default.svc,.svc,.cluster.local" }
             - { name: no_proxy, value: "kubernetes.default.svc,.svc,.cluster.local" }
             - { name: KADY_INIT_RUNTIME, value: /output }

@@ -6,6 +6,8 @@ export interface KubernetesObject {
   kind: string;
   metadata: { name: string; namespace?: string; uid?: string; labels?: Record<string, string>; resourceVersion?: string };
   spec?: Record<string, unknown>;
+  data?: Record<string, string>;
+  stringData?: Record<string, string>;
 }
 
 export interface KubernetesResponse {

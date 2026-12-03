@@ -12,7 +12,7 @@ Copy-Item gateway.config.example.json gateway.config.json
 npm run dev
 ```
 
-启动前在 `gateway.config.json` 填入真实 `databaseUrl`，并按需修改 `host` 和 `port`。该文件已在 Git 中忽略，不要提交真实连接串。本地和容器默认都监听 0.0.0.0:8080；可用 `GATEWAY_CONFIG_FILE` 指定其他配置文件路径。生产容器默认读取 `/app/config/gateway.config.json`，应通过受控配置挂载提供。GET /livez 测进程，GET /readyz 执行 SELECT 1，连接或查询失败返回 503。
+启动前在 `gateway.config.json` 填入 `databaseUrl`，并按需修改 `host` 和 `port`。该文件已在 Git 中忽略，不要提交真实连接串。本地和容器默认都监听 0.0.0.0:8080；可用 `GATEWAY_CONFIG_FILE` 指定其他配置文件路径。生产容器默认读取 `/app/config/gateway.config.json` 和 `/app/runtime/gateway.secrets.json`；后者只包含 `agentToken`。数据库密码和可选 OIDC 客户端密钥分别由 `KADY_DATABASE_PASSWORD`、`KADY_OIDC_CLIENT_SECRET` 注入，优先于配置文件。GET /livez 测进程，GET /readyz 执行 SELECT 1，连接或查询失败返回 503。
 
 检查命令为 npm run typecheck 和 npm test。容器构建上下文为本目录，使用 docker build -t kady-gateway . 构建。
 
@@ -72,7 +72,7 @@ node src/register-agent.ts agent-a <user-id> --namespace agents --service agent-
 
 验收时打开 `http://localhost:3000`，应自动进入 Workbench 登录，再返回项目空间。直接访问用户的 Agent 业务端口应返回 401 `gateway_token_required`；`/health` 保持 200。2026-12-01 已验证两个真实 Workbench 用户：赵扬名恢复原 `agent-local:8000` 及原项目，foil 的现有会话自动创建 `agent-1366d7f372ff:8001`，项目列表返回独立默认项目。此前的 multipart 二进制上传下载也已验证并清理测试文件。实际模型聊天仍需要用户可用模型凭证。
 
-`server/test/gateway-integration.test.ts` 已验收双 Agent 错路由拒绝和三步密钥轮换；`gateway/test/proxy.test.ts` 验证断线后使用原 `runId` 与游标接回，启动 Run 的 POST 仅执行一次。真实模型 SSE、公网断线、集群证书轮换与 Pod 重建仍属于上线验收，不由本地模拟测试替代。
+`server/test/gateway-integration.test.ts` 已验收双 Agent 错路由拒绝和三步密钥轮换；`gateway/test/proxy.test.ts` 验证断线后使用原 `runId` 与游标接回，启动 Run 的 POST 仅执行一次。真实模型 SSE、公网断线、集群证书轮换与 Pod 重建仍属于上线验收，不由本地模拟测试替代。Kubernetes Provider 会在到期前 30 天续签叶证书，更新 Secret 并重建单副本 Agent Pod 加载新证书；测试覆盖临近到期和缺失策略的重试，真实集群中断仍需上线验收。
 
 ## 托管接口契约
 

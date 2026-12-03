@@ -29,9 +29,12 @@ gateway:
   # Populated from the structured environment values by the chart.
   config: |
     {}
-  # Automatically initialized on first install. Persisted in the ConfigMap.
-  caCertificate: ""
-  caPrivateKey: ""
+  # Pre-create this Secret. It must contain database-password and, when the
+  # OIDC client is confidential, oidc-client-secret. The chart never owns it.
+  credentialsSecret: ""
+  # Optional externally managed Secret containing gateway.secrets.json,
+  # agent-ca.crt and agent-ca.key. Leave empty for chart initialization.
+  runtimeSecret: ""
   initialize:
     enabled: true
     image:
@@ -47,14 +50,12 @@ database:
   port: 55432
   name: kady_gateway
   user: kady_gateway
-  password: replace-at-deploy-time
   schema: kady_gateway
 
 serviceAccount: { create: true, name: "" }
 oidc:
   issuer: https://workbench-test.deepexios.cn
   clientId: DeepexiScience
-  clientSecret: ""
   scopes: "openid profile"
   productCode: DeepexiScience
   environment: test
@@ -63,3 +64,6 @@ networkPolicy:
   enabled: false
   dnsNamespace: kube-system
   dnsPodLabels: { k8s-app: kube-dns }
+  # Required when enabled. Set the actual Kubernetes API endpoint; service
+  # CIDRs alone do not match the apiserver's host IP on every cluster.
+  kubernetesApi: { cidr: "", port: 6443 }

@@ -21,6 +21,45 @@ test("an alternate configuration file path is supported", () => {
   assert.match(requestedPath, /test-config\.json$/);
 });
 
+test("database and OIDC credentials come from deployment secret references", () => {
+  const config = readConfig({
+    KADY_DATABASE_PASSWORD: "database-secret",
+    KADY_OIDC_CLIENT_SECRET: "oidc-secret",
+  }, () => JSON.stringify({
+    databaseUrl: "postgres://kady@db/gateway", publicOrigin: "https://agent.example.com",
+    oidc: { issuer: "https://id.example.com", clientId: "kady", scopes: "openid" },
+  }));
+  assert.equal(new URL(config.database.url).password, "database-secret");
+  assert.equal(config.oidc?.clientSecret, "oidc-secret");
+});
+
+test("Agent signing material is loaded separately from public configuration", () => {
+  const publicConfig = JSON.stringify({
+    databaseUrl: "postgres://db/gateway",
+    kubernetes: { namespace: "kady-agents", image: "kady-agent:test", storageClass: "managed-nfs-storage",
+      agentCaCertificateFile: "runtime/agent-ca.crt", agentCaPrivateKeyFile: "runtime/agent-ca.key" },
+  });
+  let secretReads = 0;
+  assert.throws(() => readConfig({ GATEWAY_SECRETS_FILE: "runtime/secrets.json" }, (path) => {
+    if (path.replaceAll("\\", "/").endsWith("runtime/secrets.json")) throw new Error("missing secret");
+    return publicConfig;
+  }), /GATEWAY_SECRETS_FILE.*readable JSON/);
+  const config = readConfig({ GATEWAY_SECRETS_FILE: "runtime/secrets.json" }, (path) => {
+    const normalized = path.replaceAll("\\", "/");
+    if (normalized.endsWith("runtime/secrets.json")) {
+      secretReads += 1;
+      return JSON.stringify({ agentToken: { signingKey: "secret", publicKeys: "{}" } });
+    }
+    return publicConfig;
+  });
+  assert.equal(config.agentToken?.signingKey, "secret");
+  assert.equal(secretReads, 1);
+  assert.throws(() => readConfig({ GATEWAY_SECRETS_FILE: "runtime/secrets.json" }, (path) => {
+    if (path.replaceAll("\\", "/").endsWith("runtime/secrets.json")) return "{}";
+    return publicConfig;
+  }), /must contain agentToken/);
+});
+
 test("Workbench product code derives its fixed logout bridge", () => {
   const config = readConfig({}, () => JSON.stringify({
     databaseUrl: "postgres://db/gateway", publicOrigin: "http://localhost:3000",

@@ -1,5 +1,5 @@
-# Complete self-contained pilot deployment. ConfigMaps and Helm release values
-# are not encrypted; protect this file and restrict cluster read access.
+# Non-secret test environment settings. Supply database and OIDC credentials
+# separately as described in ../README.md.
 gateway:
   image:
     repository: deploy.deepexi.com/onefastdata/kady-gateway
@@ -7,6 +7,7 @@ gateway:
     pullPolicy: Always
   publicOrigin: http://10.201.0.117:31300
   nodeEnv: development
+  credentialsSecret: kady-test-credentials
   initialize:
     enabled: true
     image:
@@ -27,15 +28,14 @@ database:
   port: 55432
   name: kady_gateway
   user: kady_gateway
-  password: "fd74089e7c1271c22fba6247e5d66c9c1348678b40c87dc77d34365ff18c9a37"
   schema: kady_gateway
 oidc:
   issuer: https://workbench-test.deepexios.cn
   clientId: DeepexiScience
-  clientSecret: ""
   scopes: "openid profile"
   productCode: DeepexiScience
   environment: test
 networkPolicy:
   # The current Flannel VXLAN pilot does not enforce NetworkPolicy.
   enabled: false
+  kubernetesApi: { cidr: "", port: 6443 }

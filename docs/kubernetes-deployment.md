@@ -36,14 +36,13 @@ Agent:   deploy.deepexi.com/onefastdata/kady-agent@sha256:baba1abc92452182dffab3
 
 ## 3. 配置与密钥
 
-所有配置都保存在 Helm 包内的环境 values，例如 `helm/test/values.yaml`，不依赖 `deploy/runtime/` 或其他外部文件。ConfigMap 和 Helm release 会保存数据库密码、OIDC 配置及签名材料，必须限制集群读取权限并妥善保护 values。
+非敏感配置保存在 Helm 包内的环境 values，例如 `helm/test/values.yaml`，不依赖 `deploy/runtime/` 或其他外部文件。数据库密码、OIDC 客户端密钥由部署方预建的 Secret 注入；内部 CA 私钥和签名材料在独立运行时 Secret。ConfigMap 与 values 不得包含这些秘密。旧版提交过的数据库密码必须先轮换，具体迁移步骤见 [Helm 部署说明](../helm/README.md)。
 
 test 配置示例（YAML）：
 
 ```yaml
 database:
   user: kady_gateway
-  password: replace-at-deploy-time
   name: kady_gateway
   schema: kady_gateway
   host: 10.201.0.117
@@ -56,11 +55,12 @@ oidc:
   environment: test
 gateway:
   publicOrigin: http://10.201.0.117:31300
+  credentialsSecret: kady-test-credentials
 ```
 
 当前 Workbench 客户端为公共客户端 + PKCE，无需配置 client secret。生产必须使用 HTTPS `publicOrigin` 和 OIDC issuer；当前 HTTP 试点在 Gateway 中显式使用 `NODE_ENV=development`，不是生产模式。
 
-新环境无需手动执行初始化脚本。Helm 首次安装自动运行初始化 Job，生成内部 CA、ES256 签名私钥/公钥和 Kubernetes 配置，然后启动 Gateway。生成内容保存在 ConfigMap，后续 Helm 升级自动复用，不需要本机文件。任务失败时 Helm `--wait` 返回失败，不能将未生成配置视为部署成功。
+新环境无需手动执行初始化脚本。Helm 首次安装自动运行初始化 Job，生成内部 CA 和 ES256 签名材料并写入专用 Secret，然后启动 Gateway。后续 Helm 升级自动复用，不需要本机文件。任务失败时 Helm `--wait` 返回失败，不能将未生成配置视为部署成功。
 
 检查配置时只显示非敏感字段。关键约定：
 
@@ -72,7 +72,7 @@ gateway:
 | `kubernetes.namespace` | `kady-agents` |
 | `kubernetes.gatewayNamespace` | `kady-system` |
 | `kubernetes.storageClass` | `managed-nfs-storage` |
-| `databaseUrl` | 直接使用 values 的 `database.host:database.port`，不经过额外 Service 转发 |
+| `databaseUrl` | 不含密码；直接使用 values 的 `database.host:database.port`，密码通过 Secret 注入 |
 | `agentCaFile` | `/app/runtime/agent-ca.crt` |
 
 Workbench 登记以下两个回调，需逐字一致：
@@ -84,7 +84,7 @@ http://10.201.0.117:31300/auth/logout-complete
 
 ## 4. 部署共享服务
 
-使用仓库内 Helm Chart，一次部署共享 Web、Gateway 和 Provider RBAC。完整 Gateway JSON 和 CA 均按部署要求放入 ConfigMap；ConfigMap 不加密，需通过集群 RBAC 保护。完整命令见 [Helm 部署说明](../helm/README.md)。
+使用仓库内 Helm Chart，一次部署共享 Web、Gateway 和 Provider RBAC。ConfigMap 仅保存非敏感 Gateway JSON；CA 私钥和签名材料由专用 Secret 挂载，ServiceAccount 只能按名称读取该 Secret。完整命令及旧部署迁移见 [Helm 部署说明](../helm/README.md)。
 
 Chart 包括：
 
@@ -107,9 +107,9 @@ kubectl -n kady-system rollout status deployment/kady-gateway --timeout=240s
 kubectl -n kady-system rollout status deployment/kady-web --timeout=300s
 ```
 
-Gateway 以非 root UID 1000 运行。主配置与 CA 由 ConfigMap 只读挂载，源文件保持 root 0600。Agent 的叶子证书只挂载到自己的 Pod，内部 CA 私钥只存在 Gateway Pod 的 ConfigMap 中。
+Gateway 以非 root UID 1000 运行。公开配置由 ConfigMap 只读挂载，CA 和签名材料由 Secret 只读挂载。Agent 的叶子证书只挂载到自己的 Pod，内部 CA 私钥只存在 Gateway 的运行时 Secret 中。
 
-已有旧清单部署必须先将 `kady-gateway-config`、`kady-gateway-runtime` 中的原配置和 CA 迁移到 values，详见 [Helm 部署说明](../helm/README.md)。不要重新生成签名材料，也不要直接把 `initialize.enabled=false` 留给一个没有 ConfigMap 的新安装。
+已有旧清单部署必须把旧完整配置中的 `agentToken` 和原 CA 迁移到专用 Secret，详见 [Helm 部署说明](../helm/README.md)。不要把旧完整配置直接当新 Secret 格式挂载，也不要重新生成签名材料。
 
 ## 5. 部署后验证
 
@@ -162,7 +162,7 @@ helm upgrade --install kady ./helm/kady \
 kubectl -n kady-system rollout status deployment/kady-gateway --timeout=180s
 ```
 
-初始化任务只生成一次密钥，已有配置会自动复用。已有 Agent 的 Origin 等 Pod 配置不会随 Gateway 配置自动改变，必须另行更新其 StatefulSet 并删除旧 Pod。
+初始化任务只生成一次密钥，已有 Secret 会自动复用。Agent 的 Origin 等配置由 Provider 在开通和重试时校正；已有 Agent 的镜像保留，镜像升级仍需执行下面的流程。
 
 ### 6.2 发布新的 Agent 镜像
 
@@ -191,18 +191,23 @@ kubectl -n kady-agents wait --for=condition=ready pod/<agent-id>-0 --timeout=300
 
 仅删除 Pod 而不修改镜像，可验证原持久卷恢复；修改镜像再删除 Pod，才是升级。
 
+### 6.4 叶证书续期
+
+Gateway 在 Agent 开通及后续请求前检查叶证书。剩余有效期不超过 30 天、已过期、DNS SAN 错误或签发 CA 不匹配时，自动签发 90 天新证书，更新该用户的 TLS Secret，并删除旧 Pod 以加载新证书。健康检查必须看到新证书指纹才恢复路由。PVC 和注册归属不变，续期会短暂中断正在执行的 Run。
+
 ## 7. 故障定位
 
 | 现象 | 常见原因 | 检查方向 |
 |---|---|---|
 | Pod `Pending` | CPU/内存预留不足、节点污点或存储未就绪 | `kubectl describe pod`；不要擅自指定节点或驱逐其他负载 |
 | `ImagePullBackOff` | 镜像未推送、仓库权限或 digest 错误 | 核对远端 manifest、镜像名和拉取事件 |
-| Gateway 启动时报配置文件不可读 | ConfigMap 未初始化、未挂载或路径不一致 | 核对初始化 Job、`/app/config/gateway.config.json` 和 `/app/runtime/` |
+| Gateway 启动时报配置文件不可读 | ConfigMap/Secret 未初始化、未挂载或路径不一致 | 核对初始化 Job、`/app/config/gateway.config.json` 和 `/app/runtime/` |
 | 回调 `agent_provisioning_failed` | Agent 资源创建失败或 HTTPS 未就绪 | 看 Gateway 日志及用户资源；保留 PVC，修复后重新登录 |
 | Agent 启动缺 `web/src/lib/*.ts` | 镜像缺少共享源码 | 确认 Dockerfile 复制 `web/src/lib/`，并重新构建、实际启动验证 |
 | `listProjects 403` / `origin_not_allowed` | Agent 的允许来源与公开入口不一致 | 修正该 Agent 的 `KADY_ALLOWED_ORIGINS`，删除 Pod 重建 |
 | 初始化容器出现 `401`，初始化 Job 无成功日志 | 环境代理误拦截 Kubernetes API，或初始化镜像缺 OpenSSL | 为 `kubernetes.default.svc` 配置 `NO_PROXY`；初始化/等待镜像必须同时包含 Node 与 OpenSSL |
 | `/readyz` 503，`/livez` 200 | PostgreSQL 不可达或查询失败 | 检查数据库、Service/Endpoints、网络与凭据；不重建用户 Pod |
+| 开启策略后初始化或 Agent 创建超时 | Kubernetes API 的私网地址被默认公网规则排除 | 配置 `networkPolicy.kubernetesApi.cidr`、`port` 为实际 API 地址；验证冷启动和首次登录 |
 
 不要为排障把 Agent 改成公网 NodePort、去掉 HTTPS、关闭验签或把主站 Cookie 转发给 Agent。
 

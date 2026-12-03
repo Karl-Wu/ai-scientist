@@ -7,6 +7,26 @@ export interface AgentCertificateAuthority {
   privateKeyPem: string;
 }
 
+const RENEW_BEFORE_MS = 30 * 86_400_000;
+
+export function agentCertificateNeedsRenewal(cert: string, service: string, authority: string, now = new Date()) {
+  let leaf: X509Certificate;
+  try {
+    leaf = new X509Certificate(cert);
+  } catch {
+    return true;
+  }
+  let trusted = false;
+  try {
+    trusted = !leaf.ca && leaf.verify(new X509Certificate(authority).publicKey);
+  } catch {
+    return true;
+  }
+  return !trusted || leaf.validToDate.getTime() - now.getTime() <= RENEW_BEFORE_MS
+    || leaf.validFromDate.getTime() > now.getTime()
+    || !leaf.checkHost(service);
+}
+
 export function issueAgentCertificate(authority: AgentCertificateAuthority, service: string,
   now = new Date(), serial = BigInt(`0x${cryptoRandomHex()}`)) {
   const ca = forge.pki.certificateFromPem(authority.certificatePem);
@@ -49,16 +69,16 @@ export function trustedCaCertificate(value: string) {
   if (!parsed.ca) throw new Error("Agent signing certificate authority must have CA=true");
 }
 
-export async function waitForAgentReady(endpoint: URL, ca: string, timeoutMs = 180_000) {
+export async function waitForAgentReady(endpoint: URL, ca: string, timeoutMs = 180_000, certificateFingerprint?: string) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    if (await agentReady(endpoint, ca)) return;
+    if (await agentReady(endpoint, ca, certificateFingerprint)) return;
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }
   throw new Error("Agent did not become HTTPS-ready before the provisioning deadline");
 }
 
-function agentReady(endpoint: URL, ca: string) {
+function agentReady(endpoint: URL, ca: string, certificateFingerprint?: string) {
   return new Promise<boolean>((resolve) => {
     const req = request({ protocol: endpoint.protocol, hostname: endpoint.hostname, port: endpoint.port,
       path: "/health", method: "GET", ca, servername: endpoint.hostname, signal: AbortSignal.timeout(3000) }, (response) => {
@@ -67,7 +87,10 @@ function agentReady(endpoint: URL, ca: string) {
       response.on("end", () => {
         try {
           const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as { status?: unknown };
-          resolve(response.statusCode === 200 && body.status === "ok");
+          const peer = response.socket && "getPeerCertificate" in response.socket
+            ? (response.socket as import("node:tls").TLSSocket).getPeerCertificate() : undefined;
+          resolve(response.statusCode === 200 && body.status === "ok"
+            && (!certificateFingerprint || peer?.fingerprint256 === certificateFingerprint));
         } catch {
           resolve(false);
         }

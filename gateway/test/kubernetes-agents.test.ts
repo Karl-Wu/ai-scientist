@@ -5,7 +5,7 @@ import forge from "node-forge";
 import selfsigned from "selfsigned";
 import { AgentRegistry, RegistryError } from "../src/registry.ts";
 import { KubernetesAgentManager } from "../src/kubernetes-agents.ts";
-import { issueAgentCertificate } from "../src/agent-certificates.ts";
+import { agentCertificateNeedsRenewal, issueAgentCertificate } from "../src/agent-certificates.ts";
 import type { KubernetesObject, KubernetesRequest } from "../src/kubernetes.ts";
 
 async function certificateAuthority() {
@@ -13,7 +13,7 @@ async function certificateAuthority() {
   return { certificatePem: generated.cert, privateKeyPem: generated.private };
 }
 
-async function harness(waitReady: () => Promise<void> = async () => {}) {
+async function harness(waitReady?: (endpoint: URL, ca: string, certificateFingerprint?: string) => Promise<void>) {
   const users = new Set<string>();
   const registrations = new Map<string, { agentId: string; userId: string; endpoint: URL }>();
   const registry = {
@@ -29,6 +29,7 @@ async function harness(waitReady: () => Promise<void> = async () => {}) {
   } as unknown as AgentRegistry;
   const resources = new Map<string, KubernetesObject>();
   const posts: KubernetesObject[] = [];
+  const deletions: string[] = [];
   const request: KubernetesRequest = async (method, path, body) => {
     const key = `${path}`;
     if (method === "GET") {
@@ -46,12 +47,22 @@ async function harness(waitReady: () => Promise<void> = async () => {}) {
       resources.set(key, structuredClone(body));
       return { status: 200, body };
     }
+    if (method === "DELETE") {
+      deletions.push(path);
+      return { status: 200, body: { apiVersion: "v1", kind: "Status", metadata: { name: "deleted" } } };
+    }
     throw new Error(`Unexpected request ${method} ${path}`);
   };
   const config = { namespace: "kady-agents", image: "registry.example.com/kady-agent:test", storageClass: "managed-nfs-storage", storageSize: "20Gi",
     certificateAuthority: await certificateAuthority(), apiUrl: "https://kubernetes.test", apiTokenFile: "token", apiCaFile: "ca", gatewayNamespace: "kady-system", agentIssuer: "agent-gateway" };
   const publicKeys = JSON.stringify({ keys: [{ kty: "EC", crv: "P-256", kid: "test", x: "x", y: "y", alg: "ES256", use: "sig" }] });
-  return { users, registrations, resources, posts, request, manager: new KubernetesAgentManager(registry, config, publicKeys, request, waitReady) };
+  const checkReady = waitReady ?? (async (endpoint: URL, _ca: string, certificateFingerprint?: string) => {
+    const agentId = endpoint.hostname.split(".")[0];
+    const stored = resources.get(`/api/v1/namespaces/kady-agents/secrets/${agentId}-tls`);
+    const certificate = Buffer.from(stored!.data!["tls.crt"], "base64").toString();
+    assert.equal(new X509Certificate(certificate).fingerprint256, certificateFingerprint);
+  });
+  return { users, registrations, resources, posts, deletions, request, manager: new KubernetesAgentManager(registry, config, publicKeys, request, checkReady) };
 }
 
 test("a first sign-in creates one private Agent with persistent storage and signed TLS", async () => {
@@ -60,6 +71,11 @@ test("a first sign-in creates one private Agent with persistent storage and sign
   users.add(userId);
   await Promise.all([manager.ensure(userId), manager.ensure(userId)]);
   assert.equal(posts.filter((item) => item.kind === "StatefulSet").length, 1);
+  assert.equal(posts[0]?.kind, "NetworkPolicy");
+  const policy = posts[0];
+  const ingress = policy?.spec?.ingress as { from?: unknown }[];
+  assert.equal(ingress.length, 1);
+  assert.ok(ingress[0]?.from);
   const workload = posts.find((item) => item.kind === "StatefulSet");
   assert.equal(workload?.spec?.replicas, 1);
   const agentId = `agent-${userId.replaceAll("-", "").slice(0, 12)}`;
@@ -87,8 +103,12 @@ test("a digest-pinned Agent is always pulled", async () => {
   configured.config.image = "registry.example.com/kady-agent@sha256:0000000000000000000000000000000000000000000000000000000000000000";
   await manager.ensure(userId);
   const workload = posts.find((item) => item.kind === "StatefulSet");
-  const container = (workload?.spec as { template: { spec: { containers: { imagePullPolicy: string }[] } } }).template.spec.containers[0];
+  const container = (workload?.spec as { template: { spec: { containers: { image: string; imagePullPolicy: string }[] } } }).template.spec.containers[0];
   assert.equal(container.imagePullPolicy, "Always");
+  configured.config.image = "registry.example.com/kady-agent:old";
+  await manager.ensure(userId);
+  assert.equal(container.imagePullPolicy, "Always");
+  assert.equal(container.image, "registry.example.com/kady-agent@sha256:0000000000000000000000000000000000000000000000000000000000000000");
 });
 
 test("Agent Provider forwards public request origins", async () => {
@@ -163,3 +183,77 @@ test("a foreign Secret is never reused for a new Agent", async () => {
   await assert.rejects(manager.ensure(userId), /belongs to another user/);
   assert.equal(registrations.size, 0);
 });
+
+test("a failed NetworkPolicy is repaired before an existing workload is registered", async () => {
+  const { users, request, posts, registrations, manager } = await harness();
+  const userId = randomUUID();
+  users.add(userId);
+  let failPolicy = true;
+  const failingRequest: KubernetesRequest = async (method, path, body) => {
+    if (failPolicy && method === "POST" && body?.kind === "NetworkPolicy") {
+      failPolicy = false;
+      return { status: 500, body: { apiVersion: "v1", kind: "Status", metadata: { name: "failed" }, message: "policy creation failed" } };
+    }
+    return request(method, path, body);
+  };
+  const config = (manager as unknown as { config: ConstructorParameters<typeof KubernetesAgentManager>[1] }).config;
+  const publicKeys = (manager as unknown as { publicKeys: string }).publicKeys;
+  const failingManager = new KubernetesAgentManager(registrationsRegistry(registrations), config, publicKeys, failingRequest, async () => {});
+  await assert.rejects(failingManager.ensure(userId), /policy creation failed/);
+  assert.equal(registrations.size, 0);
+  assert.equal(posts.some((item) => item.kind === "StatefulSet"), false);
+  await failingManager.ensure(userId);
+  assert.equal(registrations.size, 1);
+  assert.ok(posts.some((item) => item.kind === "NetworkPolicy"));
+  await failingManager.ensure(userId);
+  assert.equal(posts.filter((item) => item.kind === "StatefulSet").length, 1);
+});
+
+test("near-expiry certificates are replaced and loaded by a new Agent Pod", async () => {
+  const { users, registrations, request, deletions, manager } = await harness();
+  const userId = randomUUID();
+  users.add(userId);
+  await manager.ensure(userId);
+  const agentId = registrations.get(userId)!.agentId;
+  const authority = (manager as unknown as { config: { certificateAuthority: { certificatePem: string; privateKeyPem: string } } }).config.certificateAuthority;
+  const service = `${agentId}.kady-agents.svc`;
+  const old = issueAgentCertificate(authority, service, new Date(Date.now() - 70 * 86_400_000));
+  assert.equal(agentCertificateNeedsRenewal(old.cert, service, authority.certificatePem), true);
+  const path = `/api/v1/namespaces/kady-agents/secrets/${agentId}-tls`;
+  const stored = (await request("GET", path)).body;
+  stored.data!["tls.crt"] = Buffer.from(old.cert).toString("base64");
+  stored.data!["tls.key"] = Buffer.from(old.key).toString("base64");
+  await request("PUT", path, stored);
+  await manager.ensure(userId);
+  assert.deepEqual(deletions, [`/api/v1/namespaces/kady-agents/pods/${agentId}-0`]);
+  const renewed = Buffer.from((await request("GET", path)).body.data!["tls.crt"], "base64").toString();
+  assert.notEqual(new X509Certificate(renewed).fingerprint256, new X509Certificate(old.cert).fingerprint256);
+  assert.equal(agentCertificateNeedsRenewal(renewed, service, authority.certificatePem), false);
+  await manager.ensure(userId);
+  assert.equal(deletions.length, 1);
+});
+
+test("a configured private Kubernetes API destination is included in Agent egress", async () => {
+  const { users, posts, manager } = await harness();
+  const config = (manager as unknown as { config: { apiEgressCidr: string; apiEgressPort: number } }).config;
+  config.apiEgressCidr = "10.201.0.117/32";
+  config.apiEgressPort = 6443;
+  const userId = randomUUID();
+  users.add(userId);
+  await manager.ensure(userId);
+  const egress = posts[0]?.spec?.egress as { to: { ipBlock: { cidr: string } }[]; ports: { port: number }[] }[];
+  assert.deepEqual(egress[1], { to: [{ ipBlock: { cidr: "10.201.0.117/32" } }], ports: [{ port: 6443, protocol: "TCP" }] });
+});
+
+function registrationsRegistry(registrations: Map<string, { agentId: string; userId: string; endpoint: URL }>) {
+  return {
+    resolve: async (userId: string) => {
+      const agent = registrations.get(userId);
+      if (!agent) throw new RegistryError("agent_not_registered", 404, "missing");
+      return agent;
+    },
+    register: async (input: { agentId: string; userId: string; endpoint: string }) => {
+      registrations.set(input.userId, { agentId: input.agentId, userId: input.userId, endpoint: new URL(input.endpoint) });
+    },
+  } as unknown as AgentRegistry;
+}

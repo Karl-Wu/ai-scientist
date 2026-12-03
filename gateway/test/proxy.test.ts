@@ -101,6 +101,10 @@ test("Agent tokens reject a mismatched public key with the same key ID", async (
 test("proxy targets cannot change the registered Agent origin", () => {
   const endpoint = new URL("https://agent-a.agents.svc:8000/");
   assert.equal(AgentProxy.target(endpoint, "/api/kady/projects?lang=zh_CN").toString(), "https://agent-a.agents.svc:8000/projects?lang=zh_CN");
+  assert.equal(AgentProxy.target(endpoint, "/api/kady/sandbox/file?path=user_data%2Ftable.csv").toString(),
+    "https://agent-a.agents.svc:8000/sandbox/file?path=user_data%2Ftable.csv");
+  assert.equal(AgentProxy.target(endpoint, "/api/kady/sandbox/file?path=user_data%5Ctable.csv").toString(),
+    "https://agent-a.agents.svc:8000/sandbox/file?path=user_data%5Ctable.csv");
   for (const url of ["/api/kady//other.example/projects", "/api/kady/\\other.example/projects", "/api/kady/%2f%2fother.example/projects"]) {
     assert.throws(() => AgentProxy.target(endpoint, url), /invalid_request_path/);
   }
