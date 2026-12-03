@@ -22,6 +22,9 @@ const port = Number(process.env.KADY_FRONTEND_PORT ?? 3000);
 const hostname = process.env.KADY_FRONTEND_HOST ?? "0.0.0.0";
 const backendHost = process.env.KADY_BACKEND_HOST ?? "127.0.0.1";
 const backendPort = Number(process.env.KADY_PORT ?? 8000);
+const gatewayHost = process.env.KADY_GATEWAY_HOST ?? "127.0.0.1";
+const gatewayPort = Number(process.env.KADY_GATEWAY_PORT ?? 8080);
+const useGateway = process.env.KADY_WEB_USE_GATEWAY === "1";
 const dev = process.env.NODE_ENV === "development";
 
 function assertPort(name, value) {
@@ -33,21 +36,24 @@ function assertPort(name, value) {
 
 assertPort("KADY_FRONTEND_PORT", port);
 assertPort("KADY_PORT", backendPort);
+assertPort("KADY_GATEWAY_PORT", gatewayPort);
 
 const app = next({ dev, dir: process.cwd(), hostname, port });
 await app.prepare();
 const handle = app.getRequestHandler();
 
 function isApiPath(url) {
-  return url === API_PREFIX || url.startsWith(`${API_PREFIX}/`) || url.startsWith(`${API_PREFIX}?`);
+  return url === "/auth" || url.startsWith("/auth/") || url === API_PREFIX || url.startsWith(`${API_PREFIX}/`) || url.startsWith(`${API_PREFIX}?`);
 }
 
-function proxyToBackend(req, res, url) {
-  const targetPath = url.slice(API_PREFIX.length) || "/";
-  const headers = { ...req.headers, host: `${backendHost}:${backendPort}` };
+function proxyToBackend(req, res, url, gateway) {
+  const targetPath = gateway ? url : url.slice(API_PREFIX.length) || "/";
+  const host = gateway ? gatewayHost : backendHost;
+  const port = gateway ? gatewayPort : backendPort;
+  const headers = { ...req.headers, host: `${host}:${port}` };
 
   const upstream = http.request(
-    { host: backendHost, port: backendPort, method: req.method, path: targetPath, headers },
+    { host, port, method: req.method, path: targetPath, headers },
     (upstreamRes) => {
       const responseHeaders = { ...upstreamRes.headers };
       if ((responseHeaders["content-type"] ?? "").includes("text/event-stream")) {
@@ -61,7 +67,7 @@ function proxyToBackend(req, res, url) {
   );
 
   upstream.on("error", (err) => {
-    console.error(`[proxy] ${req.method} ${url} -> ${backendHost}:${backendPort} failed: ${err.message}`);
+    console.error(`[proxy] ${req.method} ${url} failed: ${err.message}`);
     if (!res.headersSent) {
       res.writeHead(502, {
         "content-type": "application/json; charset=utf-8",
@@ -78,7 +84,13 @@ function proxyToBackend(req, res, url) {
 const server = http.createServer((req, res) => {
   const url = req.url ?? "/";
   if (isApiPath(url)) {
-    proxyToBackend(req, res, url);
+    const authPath = url === "/auth" || url.startsWith("/auth/");
+    if (authPath && !useGateway) {
+      res.writeHead(404, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+      res.end(JSON.stringify({ error: "gateway_not_configured" }));
+      return;
+    }
+    proxyToBackend(req, res, url, useGateway);
     return;
   }
   handle(req, res).catch((err) => {
@@ -99,7 +111,9 @@ server.on("clientError", (_err, socket) => {
 server.listen(port, hostname, () => {
   const shown = hostname === "0.0.0.0" || hostname === "::" ? "127.0.0.1" : hostname;
   console.log(`[web] listening on http://${shown}:${port}`);
-  console.log(`[web] ${API_PREFIX}/* -> http://${backendHost}:${backendPort}/*`);
+  console.log(useGateway
+    ? `[web] /auth/* and ${API_PREFIX}/* -> http://${gatewayHost}:${gatewayPort}`
+    : `[web] ${API_PREFIX}/* -> http://${backendHost}:${backendPort}/*`);
 });
 
 for (const signal of ["SIGTERM", "SIGINT"]) {

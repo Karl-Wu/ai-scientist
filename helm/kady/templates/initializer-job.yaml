@@ -1,0 +1,83 @@
+{{- $existing := lookup "v1" "Secret" .Release.Namespace (printf "%s-gateway-runtime" (include "kady.fullname" .)) -}}
+{{- $initialized := dig "data" "agent-ca.key" "" $existing -}}
+{{- if and (eq (include "kady.manageRuntimeSecret" .) "true") (not $initialized) -}}
+{{- $fullname := include "kady.fullname" . -}}
+{{- $name := printf "%s-initializer" $fullname -}}
+{{- $configName := printf "%s-gateway" $fullname -}}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "10"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+  labels: {{- include "kady.componentLabels" (dict "name" $name "component" "initializer" "Chart" .Chart "Release" .Release) | nindent 4 }}
+spec:
+  ttlSecondsAfterFinished: 3600
+  backoffLimit: 0
+  template:
+    metadata:
+      labels: {{- include "kady.componentLabels" (dict "name" $name "component" "initializer" "Chart" .Chart "Release" .Release) | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      serviceAccountName: {{ $name }}
+      securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: prepare
+          image: {{ include "kady.image" .Values.gateway.initialize.image | quote }}
+          imagePullPolicy: {{ .Values.gateway.initialize.image.pullPolicy }}
+          command: ["node", "-e"]
+          args:
+            - |
+              const { execFileSync } = require("node:child_process");
+              const { request } = require("node:https");
+              const { readFileSync } = require("node:fs");
+              execFileSync("node", ["/input/prepare-provider.mjs"], { stdio: "inherit" });
+              const token = readFileSync("/var/run/secrets/kubernetes.io/serviceaccount/token", "utf8").trim();
+              const ca = readFileSync("/var/run/secrets/kubernetes.io/serviceaccount/ca.crt");
+              const base = { hostname: "kubernetes.default.svc", port: 443, ca, headers: { authorization: `Bearer ${token}` } };
+              const path = `/api/v1/namespaces/${process.env.POD_NAMESPACE}/secrets/${process.env.SECRET_NAME}`;
+              const api = (method, body) => new Promise((resolve, reject) => {
+                const payload = body ? Buffer.from(JSON.stringify(body)) : undefined;
+                const req = request({ ...base, path, method, headers: { ...base.headers, ...(payload ? { "content-type": "application/json", "content-length": payload.length } : {}) }, signal: AbortSignal.timeout(20000) }, response => {
+                  let text = "";
+                  response.on("data", chunk => text += chunk);
+                  response.on("end", () => resolve({ status: response.statusCode, body: JSON.parse(text) }));
+                });
+                req.on("error", reject);
+                req.end(payload);
+              });
+              (async () => {
+                const current = await api("GET");
+                if (current.status !== 200) throw new Error(`Secret read failed with status ${current.status}`);
+                if (current.body.data?.["agent-ca.key"] && current.body.data?.["agent-ca.crt"] && current.body.data?.["gateway.secrets.json"]) { console.log("Existing Agent CA and signing material retained"); return; }
+                if (current.body.data?.["agent-ca.key"] || current.body.data?.["agent-ca.crt"] || current.body.data?.["gateway.secrets.json"]) throw new Error("Incomplete existing Agent CA or signing material; restore it explicitly");
+                const updated = await api("PUT", { ...current.body, stringData: { "agent-ca.crt": readFileSync("/output/agent-ca.crt", "utf8"),
+                  "agent-ca.key": readFileSync("/output/agent-ca.key", "utf8"), "gateway.secrets.json": readFileSync("/output/gateway.secrets.json", "utf8") } });
+                if (updated.status !== 200) throw new Error(`Secret update failed with status ${updated.status}`);
+                console.log("Gateway signing material and Agent CA initialized in the restricted Secret");
+              })().catch(error => { console.error(error.message); process.exit(1); });
+          env:
+            - name: POD_NAMESPACE
+              valueFrom: { fieldRef: { fieldPath: metadata.namespace } }
+            - { name: SECRET_NAME, value: {{ printf "%s-gateway-runtime" $fullname }} }
+            - { name: NO_PROXY, value: "kubernetes.default.svc,.svc,.cluster.local" }
+            - { name: no_proxy, value: "kubernetes.default.svc,.svc,.cluster.local" }
+            - { name: KADY_INIT_RUNTIME, value: /output }
+            - { name: KADY_INIT_INPUT, value: /input }
+            - { name: KADY_AGENTS_NAMESPACE, value: {{ .Values.agentsNamespace }} }
+            - { name: KADY_GATEWAY_NAMESPACE, value: {{ .Release.Namespace }} }
+            - { name: KADY_STORAGE_CLASS, value: {{ .Values.gateway.initialize.storageClass }} }
+            - { name: KADY_STORAGE_SIZE, value: {{ .Values.gateway.initialize.storageSize | quote }} }
+            - { name: KADY_AGENT_IMAGE, value: {{ .Values.gateway.initialize.agentImage }} }
+          volumeMounts:
+            - { name: input, mountPath: /input, readOnly: true }
+            - { name: output, mountPath: /output }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+      volumes:
+        - name: input
+          configMap: { name: {{ $fullname }}-initializer }
+        - { name: output, emptyDir: {} }
+{{- end }}

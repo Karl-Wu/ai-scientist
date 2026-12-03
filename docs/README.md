@@ -42,6 +42,9 @@ These guides include historical Lab Notebook screens. See the
 
 - [Product and engineering backlog](backlog.md): proposed work and design discussions, separate from implemented capabilities.
 - [Architecture](architecture.md): runtime, storage and source entry points.
+- [Agent Gateway current implementation](agent-gateway-current-implementation.md): shared Web, per-user Agents, authentication, HTTPS and persistence.
+- [Kubernetes deployment](kubernetes-deployment.md): current pilot topology, setup, upgrades, rollback and verification.
+- [Helm deployment](../helm/README.md): one-command Web/Gateway installation with ConfigMap-mounted configuration.
 - [UI performance](performance.md): performance contracts and regression checks.
 - [Contributing workflows](contributing-workflows.md): template format and input handling.
 - [Repository instructions](../AGENTS.md): development commands and implementation constraints.

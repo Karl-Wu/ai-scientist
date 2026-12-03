@@ -1,0 +1,6 @@
+apiVersion: v2
+name: kady
+description: Shared Kady Web and Agent Gateway with on-demand user Agents
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

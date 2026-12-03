@@ -1,0 +1,41 @@
+# Non-secret test environment settings. Supply database and OIDC credentials
+# separately as described in ../README.md.
+gateway:
+  image:
+    repository: deploy.deepexi.com/onefastdata/kady-gateway
+    tag: "0abb144"
+    pullPolicy: Always
+  publicOrigin: http://10.201.0.117:31300
+  nodeEnv: development
+  credentialsSecret: kady-test-credentials
+  initialize:
+    enabled: true
+    image:
+      repository: deploy.deepexi.com/onefastdata/kady-agent
+      tag: "9ac7239"
+      pullPolicy: Always
+    storageClass: managed-nfs-storage
+    storageSize: 20Gi
+    agentImage: deploy.deepexi.com/onefastdata/kady-agent@sha256:baba1abc92452182dffab3211c079f05f002bc7a59bb38156d8207a609120142
+web:
+  image:
+    repository: deploy.deepexi.com/onefastdata/kady-web
+    tag: "6159134"
+    pullPolicy: Always
+  service: { nodePort: 31300 }
+database:
+  host: 10.201.0.117
+  port: 55432
+  name: kady_gateway
+  user: kady_gateway
+  schema: kady_gateway
+oidc:
+  issuer: https://workbench-test.deepexios.cn
+  clientId: DeepexiScience
+  scopes: "openid profile"
+  productCode: DeepexiScience
+  environment: test
+networkPolicy:
+  # The current Flannel VXLAN pilot does not enforce NetworkPolicy.
+  enabled: false
+  kubernetesApi: { cidr: "", port: 6443 }

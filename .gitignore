@@ -86,6 +86,7 @@ CLAUDE.md
 # Local scratch work (demo videos, concepts)
 /work/
 /.deepworks/tmp/
+/tmp/
 
 # Packaged platform (build output + operator runtime state)
 /.build-platform/
@@ -93,3 +94,5 @@ CLAUDE.md
 /platform.installed
 /platform.env
 /run/
+/gateway/tmp/
+/deploy/runtime/

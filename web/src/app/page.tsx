@@ -14,6 +14,7 @@ import type { FileSourceFocus, FileSourceStep, SourceStepReference } from "@/lib
 import { ChatTabsBar, type ChatTabDescriptor } from "@/components/chat-tabs-bar";
 import { ProjectSwitcher } from "@/components/project-switcher";
 import { ProjectView } from "@/components/project-view";
+import { GatewayUserMenu } from "@/components/gateway-user-menu";
 import { SessionCostPill } from "@/components/session-cost-pill";
 import { ResourceMonitor } from "@/components/resource-monitor";
 import { useSessionCost } from "@/lib/use-session-cost";
@@ -1305,6 +1306,7 @@ function WorkspacePage({
               </button>
             </InfoTooltip>
           )}
+          <GatewayUserMenu />
         </div>
       </header>
 

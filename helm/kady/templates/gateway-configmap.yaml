@@ -1,0 +1,11 @@
+{{- $config := include "kady.gatewayConfig" . | fromJson -}}
+{{- $name := include "kady.fullname" . -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-gateway
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "kady.componentLabels" (dict "name" "kady-gateway" "component" "configuration" "Chart" .Chart "Release" .Release) | nindent 4 }}
+data:
+  gateway.config.json: |
+{{ $config | toPrettyJson | nindent 4 }}

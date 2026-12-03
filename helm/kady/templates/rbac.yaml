@@ -1,0 +1,54 @@
+{{- $fullname := include "kady.fullname" . -}}
+{{- $serviceAccount := .Values.serviceAccount.name | default (printf "%s-gateway" $fullname) -}}
+{{- if .Values.serviceAccount.create }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $serviceAccount }}
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "kady.componentLabels" (dict "name" "kady-gateway" "component" "service-account" "Chart" .Chart "Release" .Release) | nindent 4 }}
+---
+{{- end }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $fullname }}-runtime
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "kady.componentLabels" (dict "name" "kady-runtime" "component" "rbac" "Chart" .Chart "Release" .Release) | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [{{ .Values.gateway.runtimeSecret | default (printf "%s-gateway-runtime" $fullname) }}]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $fullname }}-runtime
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "kady.componentLabels" (dict "name" "kady-runtime" "component" "rbac" "Chart" .Chart "Release" .Release) | nindent 4 }}
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: {{ $fullname }}-runtime }
+subjects: [{ kind: ServiceAccount, name: {{ $serviceAccount }}, namespace: {{ .Release.Namespace }} }]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $fullname }}-agent-provider
+  namespace: {{ .Values.agentsNamespace }}
+  labels: {{- include "kady.componentLabels" (dict "name" "kady-agent-provider" "component" "rbac" "Chart" .Chart "Release" .Release) | nindent 4 }}
+rules:
+  - apiGroups: ["", apps, networking.k8s.io]
+    resources: [secrets, persistentvolumeclaims, services, statefulsets, networkpolicies]
+    verbs: [get, create, update]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $fullname }}-agent-provider
+  namespace: {{ .Values.agentsNamespace }}
+  labels: {{- include "kady.componentLabels" (dict "name" "kady-agent-provider" "component" "rbac" "Chart" .Chart "Release" .Release) | nindent 4 }}
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: {{ $fullname }}-agent-provider }
+subjects: [{ kind: ServiceAccount, name: {{ $serviceAccount }}, namespace: {{ .Release.Namespace }} }]

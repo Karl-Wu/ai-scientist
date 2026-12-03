@@ -1,0 +1,54 @@
+{{- $fullname := include "kady.fullname" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-web
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "kady.componentLabels" (dict "name" "kady-web" "component" "web" "Chart" .Chart "Release" .Release) | nindent 4 }}
+spec:
+  replicas: {{ .Values.web.replicas }}
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: {{- include "kady.selectorLabels" (dict "name" "kady-web" "Release" .Release) | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "kady.selectorLabels" (dict "name" "kady-web" "Release" .Release) | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print .Template.BasePath "/web-configmap.yaml") . | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: web
+          image: {{ include "kady.image" .Values.web.image | quote }}
+          imagePullPolicy: {{ .Values.web.image.pullPolicy }}
+          envFrom:
+            - configMapRef: { name: {{ $fullname }}-web }
+          ports: [{ name: http, containerPort: 3000 }]
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+          startupProbe: { httpGet: { path: /auth/login-url, port: http }, periodSeconds: 2, failureThreshold: 60 }
+          readinessProbe: { httpGet: { path: /auth/login-url, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          livenessProbe: { httpGet: { path: /, port: http }, periodSeconds: 10, timeoutSeconds: 3 }
+          resources: {{- toYaml .Values.web.resources | nindent 12 }}
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+      volumes: [{ name: tmp, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}-web
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "kady.componentLabels" (dict "name" "kady-web" "component" "web" "Chart" .Chart "Release" .Release) | nindent 4 }}
+spec:
+  type: {{ .Values.web.service.type }}
+  selector: {{- include "kady.selectorLabels" (dict "name" "kady-web" "Release" .Release) | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.web.service.port }}
+      targetPort: http
+      {{- if and (eq .Values.web.service.type "NodePort") .Values.web.service.nodePort }}
+      nodePort: {{ .Values.web.service.nodePort }}
+      {{- end }}

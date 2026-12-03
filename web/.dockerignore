@@ -1,0 +1,13 @@
+*
+!package.json
+!package-lock.json
+!server.mjs
+!next.config.ts
+!next-env.d.ts
+!tsconfig.json
+!postcss.config.mjs
+!components.json
+!public/
+!public/**
+!src/
+!src/**

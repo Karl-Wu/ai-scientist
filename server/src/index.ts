@@ -13,11 +13,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import fastifyCors from "@fastify/cors";
 import multipart from "@fastify/multipart";
-import Fastify, { type FastifyRequest } from "fastify";
+import Fastify, { type FastifyInstance, type FastifyHttpsOptions, type FastifyRequest, type FastifyServerOptions, type RawServerDefault } from "fastify";
+import type { Server } from "node:https";
 import { DEFAULT_PROJECT_ID, HOST, PORT, modalConfigured } from "./config.ts";
 import { isCorsOriginAllowed, isExposedBind } from "./cors.ts";
 import { registerRequestGuard } from "./request-guard.ts";
 import { ensureAuthToken, redactAuthFromUrl, registerAuth } from "./auth.ts";
+import { gatewayAuthSettings, registerGatewayAuth } from "./gateway-auth.ts";
 import { ensureProjectExists, getProject, listProjects } from "./projects.ts";
 import { recoverSubagentUsage } from "./agent/subagent-meter.ts";
 import { withActiveProject } from "./scope.ts";
@@ -51,6 +53,7 @@ import { startAutomaticSkillSync } from "./agent/skills-sync.ts";
 import { modalJobManager } from "./modal/manager.ts";
 import { syncHelperVenv } from "./helpers-env.ts";
 import { configureHttpProxy } from "./http-proxy.ts";
+import { httpsOptions } from "./https-options.ts";
 
 function readCookie(req: FastifyRequest, name: string): string | undefined {
   const raw = req.headers.cookie;
@@ -81,7 +84,7 @@ function resolveProjectId(req: FastifyRequest): string {
 }
 
 export async function buildApp() {
-  const app = Fastify({
+  const options: FastifyServerOptions<RawServerDefault> = {
     logger: {
       level: process.env.LOG_LEVEL ?? "info",
       serializers: {
@@ -99,7 +102,11 @@ export async function buildApp() {
     // 5MB, see agent/prompt-images.ts); Fastify's default 1MB limit would
     // reject them.
     bodyLimit: 96 * 1024 * 1024,
-  });
+  };
+  const tls = httpsOptions();
+  const app: FastifyInstance = tls
+    ? Fastify({ ...options, https: tls } as FastifyHttpsOptions<Server>)
+    : Fastify(options);
 
   // Before CORS: a refused Host/Origin must not reach any handler, and a
   // preflight from a foreign page is refused outright (request-guard.ts).
@@ -112,6 +119,8 @@ export async function buildApp() {
     credentials: true,
     exposedHeaders: ["ETag", "X-Project-Fallback", "X-Content-SHA256", "X-Office-Read-Only", "X-Kady-Auth"],
   });
+
+  registerGatewayAuth(app);
 
   // After CORS so a 401 still carries the headers the UI needs to read it.
   registerAuth(app);
@@ -252,6 +261,7 @@ if (isMain) {
   // only be used by the child `pi` processes that run subagents.
   const proxy = configureHttpProxy();
   const tokenSuppliedAtBoot = (process.env.KADY_AUTH_TOKEN?.trim().length ?? 0) >= 16;
+  const gatewayManaged = Boolean(gatewayAuthSettings());
   syncHelperVenv(); // best-effort; previews degrade gracefully if it fails
   const app = await buildApp();
   // Durable pi-subagents schedules fire from a resident session per project;
@@ -274,7 +284,9 @@ if (isMain) {
     .then((addr) => {
       app.log.info(`kady-server listening on ${addr}`);
       const token = ensureAuthToken();
-      if (isExposedBind()) {
+      if (gatewayManaged) {
+        app.log.info("Gateway-managed authentication enabled; keep the Agent Service private and accept signed Gateway requests only");
+      } else if (isExposedBind()) {
         app.log.warn(
           `KADY_HOST=${HOST} exposes the Kady API beyond this machine. Anyone who can ` +
             "reach this port can run the agent (a shell as your user), read project " +
@@ -287,7 +299,7 @@ if (isMain) {
       }
       // The launcher prints its own UI link carrying the token; a backend
       // started on its own says where to find it.
-      if (token && !process.env.KADY_LAUNCHER) {
+      if (token && !gatewayManaged && !process.env.KADY_LAUNCHER) {
         // Like Jupyter: printed once to the terminal, never into the JSON log.
         console.error(
           `\n  Kady access token required. Open the UI with:\n` +

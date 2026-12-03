@@ -12,7 +12,7 @@ port/origins are trusted; another local web server is not automatically trusted.
 These protections complement token authentication; they do not isolate
 same-user processes.
 
-On a shared host, enable **`KADY_REQUIRE_AUTH=1`**: other OS users can reach
+In local mode on a shared host, enable **`KADY_REQUIRE_AUTH=1`**: other OS users can reach
 loopback. Binding beyond loopback enables token authentication automatically
 unless explicitly disabled. Prefer an SSH tunnel for remote use; see
 [Installation](installation.md#troubleshooting).
@@ -22,6 +22,18 @@ The browser stores it, removes the fragment and sends `X-Kady-Token`. Browser
 resource URLs use `kady_token`; request logs redact that parameter and API
 responses set `Referrer-Policy: no-referrer`. Child processes inherit the token,
 so it is accessible to same-user shell tools.
+
+For a Gateway-managed Agent, set `KADY_AGENT_ID`, `KADY_OWNER_USER_ID` and
+`KADY_GATEWAY_PUBLIC_KEYS` together. Every business request then requires an
+ES256 `X-Kady-Gateway-Token` signed by a trusted EC P-256 key and scoped to the
+configured issuer, Agent ID and user UUID. Tokens must carry issue, expiry and
+unique-token claims and are accepted for at most two minutes; `/health` remains
+the private probe exception. A browser's legacy `X-Kady-Token` cannot access
+these routes. Child-process memory, Modal and metering callbacks use that
+internal token only on explicitly allowed loopback paths, never as a general
+remote API credential. See the
+[Gateway contract](../gateway/README.md#agent-托管验签c1) for configuration and
+key rotation.
 
 ## Settings
 

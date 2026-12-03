@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ProjectProvider } from "@/lib/use-projects";
 import { ApiTokenGate } from "@/components/api-token-gate";
+import { GatewayProjectProvider } from "@/components/gateway-project-provider";
 import { I18nProvider } from "@/components/i18n-provider";
 import "./globals.css";
 
@@ -37,9 +38,9 @@ export default function RootLayout({
       >
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <I18nProvider>
-            <ProjectProvider>
+            <GatewayProjectProvider>
               <TooltipProvider delayDuration={350}>{children}</TooltipProvider>
-            </ProjectProvider>
+            </GatewayProjectProvider>
           </I18nProvider>
           <Toaster />
           <ApiTokenGate />

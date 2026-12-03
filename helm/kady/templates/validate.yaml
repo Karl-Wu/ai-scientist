@@ -1,0 +1,41 @@
+{{- $config := include "kady.gatewayConfig" . | fromJson -}}
+{{- if or (not (kindIs "map" $config)) (ne (get $config "host" | default "") "0.0.0.0") -}}
+{{- fail "Gateway configuration must have host=0.0.0.0" -}}
+{{- end -}}
+{{- if ne (int (get $config "port" | default 0)) (int .Values.gateway.port) -}}
+{{- fail "gateway.port must equal the rendered Gateway configuration port" -}}
+{{- end -}}
+{{- if not .Values.gateway.credentialsSecret -}}
+{{- fail "gateway.credentialsSecret must name a pre-created Secret containing database-password" -}}
+{{- end -}}
+{{- if hasKey .Values.database "password" -}}
+{{- fail "database.password is not supported; use gateway.credentialsSecret" -}}
+{{- end -}}
+{{- if hasKey .Values.oidc "clientSecret" -}}
+{{- fail "oidc.clientSecret is not supported; use gateway.credentialsSecret" -}}
+{{- end -}}
+{{- if or (hasKey .Values.gateway "caPrivateKey") (hasKey .Values.gateway "caCertificate") -}}
+{{- fail "gateway.caPrivateKey and gateway.caCertificate are not supported; migrate them to gateway.runtimeSecret" -}}
+{{- end -}}
+{{- $runtimeName := printf "%s-gateway-runtime" (include "kady.fullname" .) -}}
+{{- $existingRuntime := lookup "v1" "Secret" .Release.Namespace $runtimeName -}}
+{{- $runtimeMetadata := $existingRuntime.metadata | default dict -}}
+{{- $runtimeAnnotations := $runtimeMetadata.annotations | default dict -}}
+{{- if and (eq (include "kady.manageRuntimeSecret" .) "true") $existingRuntime (not (hasKey $runtimeAnnotations "helm.sh/hook")) -}}
+{{- fail "Existing runtime Secret must be migrated explicitly; set gateway.runtimeSecret or follow helm/README.md" -}}
+{{- end -}}
+{{- if and (eq .Values.gateway.nodeEnv "production") (not (hasPrefix "https://" .Values.gateway.publicOrigin)) -}}
+{{- fail "production gateway.publicOrigin must use HTTPS" -}}
+{{- end -}}
+{{- if .Values.networkPolicy.enabled -}}
+{{- if not .Values.networkPolicy.kubernetesApi.cidr -}}
+{{- fail "networkPolicy.kubernetesApi.cidr is required when NetworkPolicy is enabled" -}}
+{{- end -}}
+{{- $apiPort := int .Values.networkPolicy.kubernetesApi.port -}}
+{{- if or (lt $apiPort 1) (gt $apiPort 65535) -}}
+{{- fail "networkPolicy.kubernetesApi.port must be between 1 and 65535" -}}
+{{- end -}}
+{{- end -}}
+{{- if hasKey .Values.database "externalEndpoint" -}}
+{{- fail "database.externalEndpoint is no longer supported; set database.host and database.port to the reachable PostgreSQL address" -}}
+{{- end -}}
